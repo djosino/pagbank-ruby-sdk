@@ -61,6 +61,19 @@ RSpec.describe 'bin/prepare-release' do
     expect([revision, result]).to eq(["0.2.3\n", content])
   end
 
+  it 'refuses a first release that is not minor' do
+    _stdout, stderr, status, = prepare('patch', revision: '0.0.0')
+
+    expect([status.success?, stderr]).to match([false, /must be minor/])
+  end
+
+  it 'refuses a section with only a heading' do
+    content = "## [Unreleased]\n\n### Added\n"
+    _stdout, _stderr, status, = prepare('patch', content:)
+
+    expect(status).not_to be_success
+  end
+
   it 'refuses an unknown bump' do
     _stdout, stderr, status, = prepare('huge')
 
