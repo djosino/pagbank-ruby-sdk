@@ -256,6 +256,9 @@ event.initial_payment_approved?
 - `Event#inspect` mostra só `event`, `env` e `resource_id`: o `resource` tem dado pessoal e
   de cartão.
 - Payload malformado devolve `nil` nos campos; JSON inválido levanta `InvalidResponse`.
+  Os leitores de texto só devolvem String e `resource` só Hash.
+- `parse` com Hash exige chaves String. O caminho `current_invoice.payments` é
+  `[ASSUMPTION]` (P-16).
 - Constantes em `PagBankSDK::Webhook::Events`: `plan.{created,updated,activated,inactivated}`,
   `coupon.{created,activated,inactivated}`, `customer.{created,updated,billing_info.updated}`,
   `subscription.{initial,updated,activated,suspended,recurrence,expired,canceled,migrated}`,
@@ -272,7 +275,7 @@ PagBankSDK::Webhook.fetch_public_key(token:, environment: nil, base_url: nil) # 
 - Chave pública: Base64 de DER X.509 (SubjectPublicKeyInfo). Assinatura: Base64.
 - O header pode trazer várias assinaturas separadas por vírgula (rotação): remover espaços
   e aceitar se uma for válida.
-- Header vazio, Base64 inválido ou chave ilegível: `false`, sem exceção.
+- Header vazio, Base64 inválido, chave ilegível ou que não seja EC: `false`, sem exceção.
 - Chave: `GET /public-keys?type=webhook` em `https://sandbox.api.pagseguro.com` (host
   diferente do de Assinaturas), resposta `public_key`. Produção não documentada: exige
   `base_url` (P-10).

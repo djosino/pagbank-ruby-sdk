@@ -63,3 +63,11 @@
 **Como aplicar**: vetores e exemplos com valores fictícios; nada de nomes de repositório privado, caminhos de máquina ou ids reais.
 
 **Como verificar**: antes do PR, `git grep -nE '/home/[a-z]|~/workspace' -- ':!docs/rules/security.md'` não acha nada; revisão procura nomes do consumidor.
+
+### Exija o tipo da chave ao verificar assinatura
+
+**Por quê**: `OpenSSL::PKey.read` aceita qualquer algoritmo e `verify` segue o tipo da chave: uma chave RSA validaria uma assinatura que não é a ECDSA documentada. Chave cifrada sem senha informada ainda abre prompt no terminal.
+
+**Como aplicar**: confira a classe da chave (`OpenSSL::PKey::EC`), passe senha vazia ao `read` e devolva `false` para qualquer entrada externa inválida, tratando cada assinatura da lista em separado.
+
+**Como verificar**: `spec/pagbank_sdk/webhook/signature_spec.rb`.
