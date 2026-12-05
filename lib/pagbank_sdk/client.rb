@@ -1,0 +1,36 @@
+# frozen_string_literal: true
+
+require 'pagbank_sdk/configuration'
+require 'pagbank_sdk/transport'
+
+module PagBankSDK
+  # Entry point for the recurring payments API. Holds no mutable state, so one instance
+  # may be shared between threads.
+  class Client
+    attr_reader :base_url, :idempotency_namespace
+
+    def initialize(token:, environment: nil, base_url: nil, idempotency_namespace: nil,
+      open_timeout: 5, read_timeout: 10, write_timeout: 10, logger: nil, on_request: nil)
+      @base_url = Configuration.resolve_base_url(
+        environment:, base_url:, hosts: Configuration::SUBSCRIPTION_HOSTS,
+      )
+      configuration = Configuration.new(
+        token:, base_url: @base_url, idempotency_namespace:, logger:, on_request:,
+        open_timeout:, read_timeout:, write_timeout:
+      )
+      @idempotency_namespace = configuration.idempotency_namespace
+      @transport = Transport.new(configuration)
+      freeze
+    end
+
+    # Used by the resource classes; every HTTP call goes through here.
+    # See Transport#call for the arguments.
+    def request(**)
+      @transport.call(**)
+    end
+
+    def inspect
+      "#<#{self.class.name} base_url=#{base_url.inspect}>"
+    end
+  end
+end

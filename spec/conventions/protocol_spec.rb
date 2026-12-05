@@ -10,4 +10,14 @@ RSpec.describe 'PagBank protocol conventions' do
 
     expect(offenders).to be_empty
   end
+
+  # One transport only, so retries stay off and nothing escapes the filter
+  # (docs/rules/security.md).
+  it 'opens connections only in lib/pagbank_sdk/http.rb' do
+    users = Dir[RepoRoot.join('lib/**/*.rb')].select do |path|
+      File.read(path).match?(/Net::HTTP\b/)
+    end
+
+    expect(users).to eq([RepoRoot.join('lib/pagbank_sdk/http.rb')])
+  end
 end

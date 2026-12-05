@@ -1,0 +1,47 @@
+# frozen_string_literal: true
+
+module PagBankSDK
+  # Everything the gem raises about a request. `body` and `errors` arrive already
+  # filtered (docs/ESPECIFICACAO.md §8 and §9).
+  class Error < StandardError
+    attr_reader :status, :body, :errors
+
+    def initialize(message = nil, status: nil, body: nil, errors: [])
+      super(message)
+      @status = status
+      @body = body
+      @errors = errors
+    end
+
+    # "phones[0].number" and "phones.area" both point at the "phones" field.
+    def fields
+      errors.filter_map { |error| error['parameter_name']&.to_s&.[](/\A[^.\[]+/) }.uniq
+    end
+  end
+
+  # No usable HTTP response. After a write, the outcome is unknown.
+  class NetworkError < Error
+    def initialize(message = nil, timeout: false)
+      super(message)
+      @timeout = timeout
+    end
+
+    def timeout?
+      @timeout
+    end
+  end
+
+  class ValidationError < Error; end
+  class Unauthorized < Error; end
+  class NotFound < Error; end
+  class Conflict < Error; end
+
+  # After a write, the outcome is unknown.
+  class ServerError < Error; end
+
+  # A 2xx the gem cannot read. After a creation, it may have taken effect.
+  class InvalidResponse < Error; end
+
+  class InvalidInput < Error; end
+  class IncompleteListing < Error; end
+end

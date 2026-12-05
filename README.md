@@ -26,6 +26,23 @@ A interface e o comportamento esperados estão na
 [workflows](docs/WORKFLOWS.md). Há pontos da API ainda não confirmados, listados em
 [pendências](docs/PENDENCIAS-PAGBANK.md); os marcados como bloqueantes impedem o release.
 
+## Cliente
+
+Já existem o cliente, o transporte, os erros e o filtro; os endpoints ainda não.
+
+```ruby
+client = PagBankSDK::Client.new(
+  token: ENV.fetch('PAGBANK_TOKEN'),
+  environment: :sandbox, # em produção, informe base_url
+  logger: Logger.new($stdout),
+  on_request: ->(entry) { }, # já filtrado
+)
+```
+
+Depois de `PagBankSDK::NetworkError` ou `PagBankSDK::ServerError` numa escrita, o resultado
+é **desconhecido**: a operação pode ter sido efetivada. O mesmo vale para
+`PagBankSDK::InvalidResponse` numa criação. A gem não repete requisições.
+
 ## Requisitos
 
 Ruby 3.3 ou mais novo.
