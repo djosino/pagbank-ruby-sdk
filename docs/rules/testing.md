@@ -31,3 +31,19 @@
 **Como aplicar**: 95% de linhas e 85% de ramos.
 
 **Como verificar**: SimpleCov falha a suíte abaixo do mínimo; relatório no artefato `coverage-ruby-*` do CI.
+
+### Não escreva vetor de idempotência ao lado de "key"
+
+**Por quê**: o job `security` quebrou no W3: o gitleaks lê um vetor de 32 hex ao lado de uma palavra com `key` como credencial, e varre cada commit do PR, então um commit de correção não limpa.
+
+**Como aplicar**: guarde o vetor literal em uma variável sem `key`, `token` ou `secret` no nome (`vector`) e use a variável no header.
+
+**Como verificar**: job `security` do CI; não há spec local.
+
+### Prove o critério pelo comportamento da gem, não pelo preparo da spec
+
+**Por quê**: no W3, o critério "`security_code` enviado como String" foi dado como atendido por uma spec que convertia o valor com `Card.security_code` antes de chamar a gem; um Integer passava sem erro.
+
+**Como aplicar**: a spec de uma garantia entrega à gem a entrada errada e confere a recusa. Critério que conflita com a especificação é perguntado ao dono, não escolhido em silêncio.
+
+**Como verificar**: `spec/pagbank_sdk/resources/customers_spec.rb`, grupo `security_code`; no resto, revisão do PR.

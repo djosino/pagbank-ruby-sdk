@@ -88,15 +88,20 @@ client = PagBankSDK::Client.new(
 | `GET /subscriptions/{id}/invoices` | `subscriptions.invoices(id)` | não | `offset`, `limit` (padrão 100); lista inteira pela §7; chave `invoices` (P-5) |
 | `GET /invoices/{id}/payments` | `invoices.payments(id)` | não | uma requisição, sem `offset`/`limit` (§7); chave `payments`, `result_set.total` |
 | `POST /payments/{id}/refunds` | `payments.refund(id, payload)` | sim | `amount {value, currency}`; só estorno total |
-| `GET /public-keys` | `public_keys.fetch` | não | retorna a String `public_key` ou levanta (P-8) |
+| `GET /public-keys` | `public_keys.fetch` | não | retorna a String `public_key` ou levanta; documentado em `consultar-chave-publica-pagamento-recorrente` (P-8) |
 | `PUT /public-keys` | `public_keys.create` | não | cria; retorna a String `public_key`. O consumidor decide quando chamar |
 
 Regras comuns:
 
+- Em `customers.create` e `customers.update_billing_info`, um `card.security_code`
+  informado que não seja String de 3 ou 4 dígitos levanta `InvalidInput` antes da
+  requisição, sem citar o valor. A gem não converte: use `Card.security_code` (§12).
 - `customers.search` devolve uma página: **não prova ausência**. Antes de criar assinante, o
   consumidor varre `customers.all`. A gem não confere `tax_id`; quem compara é o consumidor.
 
 - Payload é um `Hash` com os **nomes da API**, enviado como veio. A gem não renomeia campos.
+  Payload de outro tipo (`items` que não é `Array`, na troca de cartão) levanta
+  `ArgumentError` antes da requisição.
 - Ids em caminho são codificados; id vazio, `.` ou `..`
   levanta `ArgumentError` antes da requisição (`.` e `..` mudariam o recurso apontado).
 - Escrita aceita `idempotency:` (partes) **ou** `idempotency_key:` (pronta), nunca ambos.
@@ -232,6 +237,9 @@ documentar no README.
 - O token, o termo de busca e os valores sensíveis do pedido (4 caracteres ou mais) são
   apagados mesmo que a resposta os repita sob outra chave. Número JSON só é apagado quando
   é igual ao valor inteiro.
+- O CVV (`security_code`, `cvv`, `cvc`) é apagado com **qualquer tamanho**, em texto ou
+  número, inclusive com zeros à esquerda perdidos. Não é apagado dentro de uma sequência
+  maior de dígitos, para não destruir valores e ids.
 - `error_messages[].description` passa por máscara de e-mail e de sequências com 11 ou mais dígitos, mesmo separados por
   espaço, ponto, hífen ou barra (CPF formatado, cartão em grupos).
 - `/oauth2/token`: corpo da resposta **nunca** vai ao gancho.

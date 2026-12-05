@@ -1,0 +1,7 @@
+{
+  "id": "PLAN_00000000-0000-0000-0000-000000000000",
+  "reference_id": "plano-ficticio",
+  "status": "ACTIVE",
+  "name": "Plano Ficticio",
+  "amount": { "value": 150099, "currency": "BRL" }
+}

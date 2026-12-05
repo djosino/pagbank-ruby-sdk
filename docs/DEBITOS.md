@@ -4,7 +4,7 @@ O que falta e o efeito hoje. Pago o débito, a linha sai no mesmo PR.
 
 | Débito | Efeito | Onde resolve |
 |---|---|---|
-| Rules de paginação e 2xx por endpoint citam specs que ainda não existem | nada impede a violação até o código chegar | W3 a W5 de [`WORKFLOWS.md`](WORKFLOWS.md) |
+| Rules de paginação e de 2xx no cancelamento e no estorno citam specs que ainda não existem | nada impede a violação até o código chegar | W4 e W5 de [`WORKFLOWS.md`](WORKFLOWS.md) |
 | Premissas da API não testadas no sandbox | a especificação pode estar errada | [`PENDENCIAS-PAGBANK.md`](PENDENCIAS-PAGBANK.md). Paginação confirmada só no sandbox; teto de `limit` desconhecido |
 | Workflow de release nunca rodou | `release.yml` sem prova real | primeiro release ([`CONFIGURACAO-GITHUB.md`](CONFIGURACAO-GITHUB.md)) |
 | TODO: confirmar `resource.current_invoice.payments` em payload real (P-16) | `initial_payment_approved?` pode devolver sempre `false` | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
@@ -13,3 +13,7 @@ O que falta e o efeito hoje. Pago o débito, a linha sai no mesmo PR.
 | TODO: `valid_signature?` aceita chave EC privada como `public_key` | erro de configuração passa despercebido | `lib/pagbank_sdk/webhook/signature.rb` |
 | TODO: README não orienta guardar a chave nem tratar assinatura inválida | quem copia o exemplo busca a chave a cada notificação | W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
 | TODO: validar o Connect challenge no sandbox (P-11) | Bearer em `/oauth2/token`, campos da resposta, uso na chamada seguinte, validade e host de produção não observados | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
+| TODO: confirmar o corpo de `POST /plans` (P-17) | se vier sem `id`, plano criado vira `InvalidResponse` | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
+| TODO: validar `security_code` como String (P-2) | assinante e troca de cartão podem ser recusados | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
+| TODO: validar o corpo da troca de cartão como array (P-7) | `update_billing_info` pode ser recusado | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
+| TODO: validar `public_keys.create` (P-8, P-15) | rotação desconhecida; o `PUT` sem corpo pode ser recusado | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |

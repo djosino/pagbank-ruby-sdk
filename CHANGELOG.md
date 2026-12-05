@@ -10,7 +10,8 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões em
 - `PagBankSDK::Client`: token, `environment` ou `base_url` (só `https`), timeouts, `logger`
   e `on_request`; sem retry e sem seguir redirect.
 - Erros tipados sob `PagBankSDK::Error`, com `status`, `body`, `errors` e `fields`.
-- Gancho `on_request` com cartão e dado pessoal já mascarados.
+- Gancho `on_request` com cartão e dado pessoal já mascarados; o CVV é apagado mesmo
+  quando a API o repete sob outra chave.
 - `PagBankSDK::IdempotencyKey.for`: chave determinística (UUID v5 sem hífens). O
   `idempotency_namespace` do cliente precisa ser um UUID.
 - Objetos de leitura `Plan`, `Customer`, `Subscription`, `Invoice`, `Payment` e `Refund`,
@@ -20,3 +21,9 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões em
 - `PagBankSDK::Connect`: `#challenge` (token e challenge já decifrado, sem cache),
   `.decrypt` (RSA-OAEP SHA-256) e `.public_key_for`. `X_CLIENT_SECRET` ecoado pela API é
   mascarado.
+- `client.plans.create`: cria plano, com idempotência opcional.
+- `client.customers.create` e `client.customers.update_billing_info`: criam assinante e
+  trocam o cartão, com idempotência obrigatória. Na troca, qualquer 2xx é sucesso.
+  `security_code` que não seja String de 3 ou 4 dígitos levanta `InvalidInput`.
+- `client.public_keys.fetch` e `client.public_keys.create`: leem e criam a chave pública
+  de criptografia do cartão.
