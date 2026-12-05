@@ -2,16 +2,10 @@
 
 require 'simplecov'
 
-# Coverage thresholds apply once there is real code beyond the version constant.
-skeleton = %w[lib/pagbank_sdk.rb lib/pagbank_sdk/version.rb].map do |path|
-  File.expand_path("../#{path}", __dir__)
-end
-real_code = (Dir[File.expand_path('../lib/**/*.rb', __dir__)] - skeleton).any?
-
 SimpleCov.start do
   enable_coverage :branch
   skip '/spec/'
-  minimum_coverage line: 95, branch: 85 if real_code
+  minimum_coverage line: 95, branch: 85
 end
 
 require 'webmock/rspec'

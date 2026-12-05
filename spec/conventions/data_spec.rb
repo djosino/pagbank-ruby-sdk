@@ -1,16 +1,16 @@
 # frozen_string_literal: true
 
-# Synthetic-data rule from the repo-structure spec: fixtures may only carry the
+# Synthetic-data rule: fixtures may only carry the
 # fictional CPFs listed in spec/support/synthetic_data.rb.
 module DataRules
-  FORMATTED_CPF = /(?<!\d)\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)/
+  FORMATTED_CPF = /(?<!\d)\d{3}[. ]\d{3}[. ]\d{3}[- ]\d{2}(?!\d)/
   BARE_ELEVEN = /(?<!\d)\d{11}(?!\d)/
 
   module_function
 
   def violations(path)
-    text = File.read(path)
-    found = text.scan(FORMATTED_CPF).map { |cpf| cpf.delete('.-') } +
+    text = File.read(path, encoding: 'UTF-8').scrub
+    found = text.scan(FORMATTED_CPF).map { |cpf| cpf.delete('. -') } +
             text.scan(BARE_ELEVEN).select { |digits| cpf?(digits) }
 
     (found.uniq - SyntheticData::CPFS).map do |cpf|
@@ -35,10 +35,12 @@ module DataRules
 end
 
 RSpec.describe 'Synthetic data conventions' do
-  fixtures = Dir[
-    RepoRoot.join('{spec,docs,lib}/**/*'), RepoRoot.join('*.md')
-  ].reject { |path| path.end_with?('_spec.rb') && path.include?('data_spec') }
-   .select { |path| File.file?(path) }
+  listed = IO.popen(
+    ['git', '-C', RepoRoot::PATH, 'ls-files', '-co', '--exclude-standard'], &:read
+  ).split("\n")
+  fixtures = listed.reject { |name| name.end_with?('conventions/data_spec.rb') }
+                   .map { |name| RepoRoot.join(name) }
+                   .select { |path| File.file?(path) }
   fixtures.reject! { |path| path.include?('/spec/fixtures/data_invalid/') }
 
   fixtures.each do |path|
