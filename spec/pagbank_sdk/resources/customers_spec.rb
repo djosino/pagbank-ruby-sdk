@@ -38,6 +38,13 @@ RSpec.describe PagBankSDK::Resources::Customers do
   describe 'security_code' do
     invalid_codes = [47, 123, '47', '12345', '12a', ' 123', "123\n", '', nil]
 
+    # Its fields only show once serialized.
+    let(:wrapper) do
+      Struct.new(:data) do
+        def to_json(*args) = data.to_json(*args)
+      end
+    end
+
     def card_with(code)
       [{ type: 'CREDIT_CARD',
          card: { encrypted: 'blob-ficticio', security_code: code } }]
@@ -72,6 +79,25 @@ RSpec.describe PagBankSDK::Resources::Customers do
         client.customers.create({ 'billing_info' => items }, idempotency_key: 'a1')
       }
       expect(&writes_with_string_root).to raise_error(PagBankSDK::InvalidInput)
+    end
+
+    it 'checks what is sent, not only the Ruby objects given' do
+      card = { security_code: 47 }
+
+      [[wrapper.new({ card: })], [{ card: wrapper.new(card) }]].each do |items|
+        writes(items).each do |write|
+          expect(&write).to raise_error(PagBankSDK::InvalidInput)
+        end
+      end
+      expect(a_request(:any, //)).not_to have_been_made
+    end
+
+    it 'checks a billing_info given as one Hash' do
+      payload = { billing_info: { card: { security_code: 47 } } }
+
+      expect { client.customers.create(payload, idempotency_key: 'a1') }
+        .to raise_error(PagBankSDK::InvalidInput)
+      expect(a_request(:any, //)).not_to have_been_made
     end
 
     ['007', '1234', :absent].each do |code|

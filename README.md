@@ -89,7 +89,7 @@ client.customers.update_billing_info( # o segundo argumento é o Array
 - Recusa levanta `PagBankSDK::ValidationError`; `error.fields` traz os campos recusados
   (`address`, `phones`...), para a aplicação montar a mensagem.
 - Qualquer 2xx na troca de cartão é sucesso; o `Customer` retornado pode vir vazio.
-- Pontos ainda não confirmados no sandbox: P-2, P-7, P-8, P-15 e P-17 em
+- Pontos ainda não confirmados no sandbox: P-2, P-7, P-8, P-15, P-17 e P-19 em
   [pendências](docs/PENDENCIAS-PAGBANK.md).
 
 ## Listar e buscar assinantes

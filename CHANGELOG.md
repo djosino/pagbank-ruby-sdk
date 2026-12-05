@@ -24,7 +24,8 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões em
 - `client.plans.create`: cria plano, com idempotência opcional.
 - `client.customers.create` e `client.customers.update_billing_info`: criam assinante e
   trocam o cartão, com idempotência obrigatória. Na troca, qualquer 2xx é sucesso.
-  `security_code` que não seja String de 3 ou 4 dígitos levanta `InvalidInput`.
+  `security_code` que não seja String de 3 ou 4 dígitos levanta `InvalidInput`,
+  conferido no JSON a enviar.
 - `client.public_keys.fetch` e `client.public_keys.create`: leem e criam a chave pública
   de criptografia do cartão.
 - `client.customers.each` e `.all`: listagem completa; `IncompleteListing` quando não dá

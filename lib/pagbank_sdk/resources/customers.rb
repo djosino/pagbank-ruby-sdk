@@ -11,6 +11,10 @@ module PagBankSDK
     # is not a String of 3 or 4 digits is refused, never converted. The documentation
     # types it as integer, which would drop leading zeros (P-2).
     # TODO: validate the String in the sandbox before 0.1.0 (docs/DEBITOS.md).
+    # [ASSUMPTION https://developer.pagbank.com.br/reference/criar-assinante] P-19:
+    # `security_code` goes along with `encrypted`, though the page also says that no
+    # other parameter should be sent with it.
+    # TODO: validate the pair in the sandbox before 0.1.0 (docs/DEBITOS.md).
     class Customers < Base
       SECURITY_CODE = /\A[0-9]{3,4}\z/
       SECURITY_CODE_NAMES = [:security_code, 'security_code'].freeze
@@ -25,7 +29,8 @@ module PagBankSDK
         key = resolve_key(idempotency, idempotency_key)
         Customer.new(@client.request(
           service: 'customers.create', method: 'POST', endpoint: '/customers',
-          payload:, idempotency_key: key, expect: 'id', context:
+          payload:, idempotency_key: key, expect: 'id', context:,
+          check: ->(sent) { check_security_codes(sent['billing_info']) }
         ))
       end
 
@@ -41,7 +46,8 @@ module PagBankSDK
         Customer.new(@client.request(
           service: 'customers.update_billing_info', method: 'PUT',
           endpoint: '/customers/{id}/billing_info', params: { id: },
-          payload: items, idempotency_key: key, expect: :any, context:
+          payload: items, idempotency_key: key, expect: :any, context:,
+          check: method(:check_security_codes)
         ))
       end
 
@@ -120,11 +126,12 @@ module PagBankSDK
         )
       end
 
+      # Runs on the payload as given and again as sent: an object with its own
+      # `to_json` only shows its fields once serialized. A lone Hash is checked too.
       # The value is never put in the error.
       def check_security_codes(items)
-        return unless items.is_a?(Array)
-
-        cards = items.grep(Hash).flat_map { |item| item.values_at(:card, 'card') }
+        list = items.is_a?(Array) ? items : [items]
+        cards = list.grep(Hash).flat_map { |item| item.values_at(:card, 'card') }
         cards.grep(Hash).each do |card|
           SECURITY_CODE_NAMES.each do |name|
             next unless card.key?(name)
