@@ -9,7 +9,8 @@ Para quem consome a gem.
   estorno = `refund` + `PAYM_`.
 - Depois de timeout ou 5xx numa escrita, não presuma falha: reconcilie pelo `reference_id`
   (webhook ou listagem). Se for repetir a mesma operação, use **a mesma chave**: chave nova
-  para a mesma operação é cobrança em dobro.
+  para a mesma operação é cobrança em dobro. A doc de cancelamento e estorno dá 48 h de
+  validade à chave: depois disso, reconcilie antes de repetir.
 - Envie sempre um `reference_id` seu; é o que religa uma resposta perdida.
 - Valores em centavos, inteiros. No banco, `decimal`, nunca `float`.
 

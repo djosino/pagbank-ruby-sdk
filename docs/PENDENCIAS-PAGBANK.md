@@ -2,6 +2,7 @@
 
 Estado: **observado** (visto no sandbox ou em produção) ou **aberto**
 (`[ASSUMPTION]`, confirmar no sandbox antes do release). Doc consultada em 2026-12-05.
+O que não der para validar por requisição segue a documentação oficial.
 
 ## Divergências confirmadas
 
@@ -12,8 +13,8 @@ Estado: **observado** (visto no sandbox ou em produção) ou **aberto**
 | D-3 | `plan` na assinatura | `plan.id` | objeto inline falha com 400 |
 | D-4 | Envelope do webhook | `env`, `event`, `resource`, `links` | id em `resource.id` (2026-10-20) |
 | D-5 | Primeira cobrança | evento `subscription.initial` | chega também com `OVERDUE` + `DENIED`; só `ACTIVE` + `APPROVED` confirma |
-| D-6 | `offset` nas listagens | "deslocamento da página desejada" (ambíguo) | é o **número da página**, a partir de 0: com `limit=2`, `offset=1` traz o 3º e o 4º itens (sandbox, 2026-12-05) |
-| D-7 | `result_set` | documentado em assinantes | `customers` e `subscriptions` enviam `total`, `offset`, `limit`; `invoices` e `payments` só `total` (sandbox, 2026-12-05) |
+| D-6 | `offset` nas listagens | "Número da página que deseja consultar [...] igual ou maior que zero, representando o deslocamento da página desejada" | confirma o **número da página**, a partir de 0: com `limit=2`, `offset=1` traz o 3º e o 4º itens (sandbox, 2026-12-05) |
+| D-7 | `result_set` | `total` documentado em assinantes e pagamentos da fatura | `customers` e `subscriptions` enviam `total`, `offset`, `limit`; `invoices` e `payments` só `total` (sandbox, 2026-12-05) |
 
 ## Abertas
 
@@ -26,7 +27,7 @@ Estado: **observado** (visto no sandbox ou em produção) ou **aberto**
 | P-6 | Busca por assinante | header `q` (documentado); o app também tenta `?q=` | qual funciona; `reference_id` como query |
 | P-7 | `PUT /customers/{id}/billing_info` | corpo é o array | o OpenAPI mostra um wrapper `RAW_BODY` |
 | P-8 | `/public-keys` | `GET` lê (observado: `public_key`, `links`), `PUT` cria | se o `PUT` rotaciona a chave |
-| P-9 | Reuso da chave de idempotência | 409 vira `Conflict` | validade (48 h) e código na API de Assinaturas |
+| P-9 | Reuso da chave de idempotência | 409 vira `Conflict` | a doc de cancelamento e estorno informa validade de 48 h; falta o código de erro na API de Assinaturas |
 | P-10 | Assinatura do webhook | verificada conforme a doc; o app ainda não usa | se o header chega em Assinaturas, a curva, o host de produção da chave (`GET /public-keys?type=webhook` em `sandbox.api.pagseguro.com`) |
 | P-11 | Connect challenge | Bearer do `api_token` | se vale em `/oauth2/token`, nome do campo `challenge`, como token e challenge entram na chamada seguinte |
 | P-12 | Estorno | envia `amount` com o valor total | a doc diz que `amount` pode ser omitido, o schema exige `value`; 200 ou 201 |
@@ -38,7 +39,7 @@ Estado: **observado** (visto no sandbox ou em produção) ou **aberto**
 Somente leitura, em `sandbox.api.assinaturas.pagseguro.com`. Produção não testada.
 
 - `GET /subscriptions` pagina como `/customers`; chave `subscriptions`.
-- `GET /invoices/{id}/payments`: chave `payments`, com `result_set.total`.
+- `GET /invoices/{id}/payments`: chave `payments`, com `result_set.total`. `offset`/`limit` não testados; a doc não os prevê.
 - Fatura: `amount`, `created_at`, `customer`, `id`, `items`, `links`, `occurrence`, `plan`, `status`, `subscription`, `updated_at`.
 - `GET /subscriptions/{id}`: `amount`, `billing_cycle`, `created_at`, `customer`, `id`, `links`, `next_invoice_at`, `payment_method`, `plan`, `pro_rata`, `reference_id`, `split_enabled`, `status`, `updated_at`.
 - Assinatura inexistente: 404, `subscription_not_found`, `parameter_name` `subscription_id`.

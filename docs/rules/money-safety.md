@@ -26,7 +26,7 @@
 
 ### Trate `offset` como número de página
 
-**Por quê**: a doc é ambígua e a especificação inicial lia como índice de registro; no sandbox (2026-12-05) é a página. `offset=100` volta vazio e a lista sai parcial em silêncio.
+**Por quê**: a especificação inicial lia como índice de registro; a doc diz "número da página" e o sandbox confirmou (2026-12-05). `offset=100` volta vazio e a lista sai parcial em silêncio.
 
 **Como aplicar**: `offset` 0, 1, 2… com `limit` fixo, conferindo `result_set.total` (D-6).
 

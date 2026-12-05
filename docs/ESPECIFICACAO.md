@@ -85,7 +85,7 @@ client = PagBankSDK::Client.new(
 | `GET /subscriptions/{id}` | `subscriptions.find(id)` | não | campos em `PENDENCIAS-PAGBANK.md`; inexistente: 404 |
 | `PUT /subscriptions/{id}/cancel` | `subscriptions.cancel(id)` | sim (máx. 64) | sem corpo; irreversível |
 | `GET /subscriptions/{id}/invoices` | `subscriptions.invoices(id)` | não | `offset`, `limit` (padrão 100); lista inteira pela §7; chave `invoices` (P-5) |
-| `GET /invoices/{id}/payments` | `invoices.payments(id)` | não | lista inteira pela §7; chave `payments`, `result_set.total` |
+| `GET /invoices/{id}/payments` | `invoices.payments(id)` | não | uma requisição, sem `offset`/`limit` (§7); chave `payments`, `result_set.total` |
 | `POST /payments/{id}/refunds` | `payments.refund(id, payload)` | sim | `amount {value, currency}`; só estorno total |
 | `GET /public-keys` | `public_keys.fetch` | não | retorna a String `public_key` ou levanta (P-8) |
 | `PUT /public-keys` | `public_keys.create` | não | cria; retorna a String `public_key`. O consumidor decide quando chamar |
@@ -108,8 +108,9 @@ Regras comuns:
 - `PagBankSDK::IdempotencyKey.for(namespace, *parts)`: UUID v5 (RFC 4122; namespace
   convertido para 16 bytes) de `parts.join(':')`, sem hífens (32 hex).
 - Parte `nil` ou vazia levanta `ArgumentError`.
-- A doc informa validade de 48 h e erro `idempotency_key_in_use` (HTTP 409) em outra API
-  (P-9). Chave explícita: só alfanumérico.
+- A doc de cancelamento e de estorno informa validade de 48 h: depois disso, não conte com
+  a chave para evitar repetição. O erro `idempotency_key_in_use` (HTTP 409) é documentado
+  em outra API (P-9). Chave explícita: só alfanumérico.
 
 Vetores obrigatórios, com o namespace fictício `00000000-1111-4222-8333-444444444444`
 (o consumidor testa a equivalência com o namespace dele):
@@ -125,12 +126,12 @@ Troca de cartão usa três partes: id da assinatura, `CUST_...` e o cartão cifr
 
 ## 7. Paginação
 
-Vale para **toda** listagem: `customers`, `subscriptions`, `subscriptions.invoices` e
-`invoices.payments`. `all` (e os métodos que retornam Array) devolve a lista **inteira** ou
+Vale para as listagens paginadas: `customers`, `subscriptions` e `subscriptions.invoices`
+(`invoices.payments` está no fim da seção). `all` (e os métodos que retornam Array) devolve a lista **inteira** ou
 levanta `IncompleteListing`; `each` é um Enumerator que levanta no mesmo ponto.
 
 1. `limit=100` fixo; `offset` é o **número da página** (0, 1, 2…), nunca a quantidade de
-   registros (D-6).
+   registros (documentação e D-6).
 2. Itens são deduplicados por `id`.
 3. Com `result_set.total`: encerrar quando a quantidade de ids únicos atingir o total;
    página vazia antes disso levanta.
@@ -141,7 +142,9 @@ levanta `IncompleteListing`; `each` é um Enumerator que levanta no mesmo ponto.
 7. Chave da lista ausente ou que não é array: levanta.
 8. HTTP não 2xx ou erro de rede em qualquer página: levanta o erro, sem lista parcial.
 
-`invoices.payments` segue as mesmas regras: o sandbox envia `result_set.total` (D-7).
+`invoices.payments` não tem paginação na documentação: uma requisição, sem `offset` nem
+`limit`. Levanta `IncompleteListing` se `result_set.total` faltar ou for maior que a
+quantidade de ids únicos recebidos; valem também as proteções 7 e 8.
 
 Uma spec deve provar que, com mais de 100 registros, a segunda requisição usa `offset=1`.
 
@@ -295,5 +298,5 @@ connect.challenge(context: {})   # => Data(:access_token, :challenge) já decifr
 - [ ] Assinatura de webhook testada com par EC gerado na spec.
 - [ ] Connect testado com par RSA gerado na spec.
 - [ ] Cobertura mínima 95% linhas / 85% ramos; `just ci` verde em 3.3, 3.4 e estável.
-- [x] Semântica de `offset` confirmada no sandbox (D-6, D-7).
+- [x] Semântica de `offset` conferida na documentação e no sandbox (D-6).
 - [ ] Demais pendências (`PENDENCIAS-PAGBANK.md`) testadas ou documentadas no README.
