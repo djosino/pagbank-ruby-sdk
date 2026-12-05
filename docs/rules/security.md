@@ -72,6 +72,14 @@
 
 **Como verificar**: `spec/pagbank_sdk/resources/customers_spec.rb`, grupo `#search`.
 
+### Mascare as formas que o termo toma no caminho
+
+**Por quê**: revisão do W4: o HTTP apara os espaços do header, e o termo `"Ana "` voltava como `Ana`, legível; um CPF formatado podia voltar só com dígitos.
+
+**Como aplicar**: `Filter#term_forms`: como veio, sem espaços nas bordas e, para CPF e CNPJ, com e sem pontuação. O stub de eco imita o servidor, não a String enviada.
+
+**Como verificar**: `spec/pagbank_sdk/resources/customers_spec.rb`, grupo `#search`.
+
 ### Não encadeie exceção que cita dado
 
 **Por quê**: a causa automática do Ruby leva URL com query (rede) ou o valor recusado (`JSON.generate`) para o coletor de erros do consumidor.

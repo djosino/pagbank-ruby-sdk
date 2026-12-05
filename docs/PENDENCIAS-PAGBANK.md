@@ -24,7 +24,7 @@ O que não der para validar por requisição segue a documentação oficial.
 | P-2 | `security_code` | enviado como String; a gem recusa o que não for String de 3 ou 4 dígitos | o schema de `criar-assinante` e de `alterar-dados-de-pagamento-do-assinante` diz integer; se a String é aceita |
 | P-3 | Máximo de `limit` (o `offset` está resolvido em D-6) | `limit=100` | `limit=1000` é aceito, mas o sandbox tinha só 10 registros: o teto real é desconhecido. Não afeta a completude, conferida por `total` e página vazia |
 | P-5 | Campos das faturas | chave `invoices`, campo `occurrence` (observados no sandbox, 2026-12-05) | sem schema na doc; falta confirmar em produção e se o valor é `amount.value` |
-| P-6 | Busca por assinante | header `q` (documentado); o app também tenta `?q=` | qual funciona; `reference_id` como query |
+| P-6 | Busca por assinante | só o header `q` e a query `reference_id`, como documentados; `?q=` (tentado pelo app) não é oferecido | se o header filtra; se `reference_id` filtra |
 | P-7 | `PUT /customers/{id}/billing_info` | corpo é o array | a página mostra o array sob `RAW_BODY` (convenção do ReadMe para corpo na raiz, `[ASSUMPTION]`), sem exemplo de requisição |
 | P-8 | `/public-keys` | `GET` lê (página `consultar-chave-publica-pagamento-recorrente`: `public_key`, `created_at`; observado: `public_key`, `links`), `PUT` sem corpo cria | se o `PUT` rotaciona a chave (a página não diz) |
 | P-9 | Reuso da chave de idempotência | 409 vira `Conflict` | a doc de cancelamento e estorno informa validade de 48 h; falta o código de erro na API de Assinaturas |

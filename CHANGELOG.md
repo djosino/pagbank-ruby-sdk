@@ -29,6 +29,7 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões em
 - `client.public_keys.fetch` e `client.public_keys.create`: leem e criam a chave pública
   de criptografia do cartão.
 - `client.customers.each` e `.all`: listagem completa; `IncompleteListing` quando não dá
-  para garantir.
-- `client.customers.search`: uma página em `PagBankSDK::SearchResult`; o termo é apagado do
+  para garantir, inclusive com `total` menor que o recebido ou lista alterada durante a
+  leitura (as páginas anteriores são relidas).
+- `client.customers.search` e `.search_by_reference_id`: uma página em `PagBankSDK::SearchResult`; o termo é apagado do
   `on_request` e dos erros com qualquer tamanho.
