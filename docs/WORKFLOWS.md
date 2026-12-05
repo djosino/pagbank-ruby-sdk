@@ -25,9 +25,8 @@ comportamento sem fonte.
 
 ## Depois da 0.1.0
 
-Adoção no app consumidor: issues #171 a #180 (a #181 é a própria gem). A ordem mudou: a gem
-vem primeiro. As issues ainda pedem um cliente dentro do app e a #181 ainda depende da #180;
-o dono precisa ajustá-las antes da adoção.
+A adoção no app consumidor é planejada no tracker dele, depois da publicação: a gem vem
+primeiro e o app não cria cliente próprio.
 
 ## Workflows do GitHub Actions
 

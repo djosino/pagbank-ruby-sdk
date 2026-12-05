@@ -7,8 +7,9 @@ Para quem consome a gem.
 - Gere a chave com as partes que definem a operação: assinante = assinatura local + cartão
   cifrado; assinatura = assinatura local + `CUST_`; cancelamento = `cancel` + `SUBS_`;
   estorno = `refund` + `PAYM_`.
-- Depois de timeout ou 5xx numa escrita, não presuma falha: reconcilie pelo
-  `reference_id` (webhook ou listagem) antes de tentar de novo com outra chave.
+- Depois de timeout ou 5xx numa escrita, não presuma falha: reconcilie pelo `reference_id`
+  (webhook ou listagem). Se for repetir a mesma operação, use **a mesma chave**: chave nova
+  para a mesma operação é cobrança em dobro.
 - Envie sempre um `reference_id` seu; é o que religa uma resposta perdida.
 - Valores em centavos, inteiros. No banco, `decimal`, nunca `float`.
 
