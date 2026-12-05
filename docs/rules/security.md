@@ -32,6 +32,22 @@
 
 **Como verificar**: spec do filtro com cada campo, inclusive aninhado.
 
+### Faça toda requisição passar pelo `Transport`
+
+**Por quê**: um segundo caminho HTTP nasceria sem filtro, sem gancho e com o retry padrão do `net/http`.
+
+**Como aplicar**: só `lib/pagbank_sdk/http.rb` usa `Net::HTTP`; recursos e Connect chamam o `Transport`.
+
+**Como verificar**: `spec/conventions/protocol_spec.rb`.
+
+### Não encadeie exceção que cita dado
+
+**Por quê**: a causa automática do Ruby leva URL com query (rede) ou o valor recusado (`JSON.generate`) para o coletor de erros do consumidor.
+
+**Como aplicar**: ao converter exceção em erro da gem, use `cause: nil` e monte a mensagem sem a mensagem original; no `logger.warn`, só o nome da classe.
+
+**Como verificar**: `spec/pagbank_sdk/transport_spec.rb` confere `cause` nulo.
+
 ### Não exponha detalhes do app consumidor
 
 **Por quê**: o repositório será público; a primeira versão da especificação trazia o namespace real de idempotência, o nome do repositório privado e caminhos locais.

@@ -50,7 +50,8 @@ client = PagBankSDK::Client.new(
   `ArgumentError`.
 - Sandbox: `https://sandbox.api.assinaturas.pagseguro.com`. Produção
   `:production` só existe depois de confirmada a URL (P-1); até lá exige `base_url`.
-- `base_url` precisa ser `https`.
+- `base_url` precisa ser `https`, sem usuário, query ou fragmento; quando informada, vale
+  no lugar de `environment`.
 - As duas regras (um de `environment`/`base_url`, sem padrão; só `https`) valem também para
   `Connect.new` e `Webhook.fetch_public_key`.
 - `#inspect` não mostra o token.
@@ -215,6 +216,10 @@ documentar no README.
   `last_digits`, `exp_month`, `exp_year`, `holder`, `access_token`, `challenge`,
   `password`, `secret`, `tax_id`, `cpf`, `email`, `name` (de pessoa), `phones`,
   `birth_date`, `address`.
+- `name` e `number` são mascarados em qualquer lugar, inclusive no nome do plano: o filtro
+  não adivinha se é de pessoa.
+- O token, o termo de busca e os valores sensíveis do pedido (4 caracteres ou mais) são
+  apagados mesmo que a resposta os repita sob outra chave.
 - `error_messages[].description` passa por máscara de e-mail e de sequências com 11 ou mais dígitos, mesmo separados por
   espaço, ponto, hífen ou barra (CPF formatado, cartão em grupos).
 - `/oauth2/token`: corpo da resposta **nunca** vai ao gancho.

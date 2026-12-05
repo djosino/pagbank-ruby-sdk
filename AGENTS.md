@@ -32,6 +32,15 @@ Rode `just ci` antes de abrir PR. Ruby >= 3.3.
 |---|---|
 | `lib/pagbank_sdk.rb` | ponto de entrada |
 | `lib/pagbank_sdk/version.rb` | `PagBankSDK::VERSION`, lida de `REVISION` |
+| `lib/pagbank_sdk/client.rb` | `PagBankSDK::Client`: entrada pública |
+| `lib/pagbank_sdk/configuration.rb` | validação de token, ambiente e URL |
+| `lib/pagbank_sdk/transport.rb` | caminho único de toda requisição |
+| `lib/pagbank_sdk/http.rb` | `net/http`: TLS, timeouts, sem retry |
+| `lib/pagbank_sdk/response_parser.rb` | status e corpo em valor ou erro |
+| `lib/pagbank_sdk/errors.rb` | hierarquia de erros |
+| `lib/pagbank_sdk/filter.rb` | máscara de cartão e dado pessoal |
+| `lib/pagbank_sdk/instrumentation.rb` | chamada segura do `on_request` |
+| `spec/support/client_helpers.rb` | cliente de teste que coleta o `on_request` |
 | `spec/spec_helper.rb` | WebMock sem rede e SimpleCov |
 | `spec/support/synthetic_data.rb` | CPFs fictícios permitidos nas fixtures |
 | `spec/support/repo_root.rb` | caminhos da raiz usados pelas specs de convenção |

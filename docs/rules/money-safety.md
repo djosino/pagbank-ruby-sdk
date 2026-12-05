@@ -14,7 +14,7 @@
 
 **Como aplicar**: `http.max_retries = 0` em toda conexão. Retry é decisão do consumidor.
 
-**Como verificar**: spec do transporte confere `max_retries` e uma única requisição após timeout.
+**Como verificar**: `spec/pagbank_sdk/transport_spec.rb` confere `max_retries` e uma única requisição após timeout.
 
 ### Entregue listagem completa ou erro
 

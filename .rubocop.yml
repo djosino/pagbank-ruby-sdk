@@ -69,6 +69,10 @@ Metrics/CyclomaticComplexity:
 Metrics/PerceivedComplexity:
   Max: 10
 
+# Public constructors take the keyword arguments listed in docs/ESPECIFICACAO.md.
+Metrics/ParameterLists:
+  CountKeywordArgs: false
+
 # --- Style --------------------------------------------------------------------
 
 Style/FrozenStringLiteralComment:
@@ -118,6 +122,10 @@ Gemspec/RequireMFA:
   Enabled: true
 
 # --- RSpec --------------------------------------------------------------------
+
+RSpec/SpecFilePathFormat:
+  CustomTransform:
+    PagBankSDK: pagbank_sdk
 
 RSpec/DescribeClass:
   Enabled: true

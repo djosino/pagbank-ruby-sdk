@@ -2,7 +2,7 @@
 
 require 'net/http'
 
-RSpec.describe PagBankSDK do # rubocop:disable RSpec/SpecFilePathFormat
+RSpec.describe PagBankSDK do
   it 'reads VERSION from REVISION' do
     expect(PagBankSDK::VERSION).to eq(File.read(RepoRoot.join('REVISION')).strip)
   end
