@@ -12,6 +12,7 @@ require 'pagbank_sdk/records/subscription'
 require 'pagbank_sdk/records/invoice'
 require 'pagbank_sdk/records/payment'
 require 'pagbank_sdk/records/refund'
+require 'pagbank_sdk/webhook'
 
 # Unofficial Ruby SDK for the PagBank recurring payments API.
 # See docs/ESPECIFICACAO.md for the public interface.

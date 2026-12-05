@@ -29,7 +29,7 @@ A interface e o comportamento esperados estão na
 ## Cliente
 
 Já existem o cliente, o transporte, os erros, o filtro, a chave de idempotência, os objetos
-de leitura, os status e a normalização do CVV; os endpoints ainda não.
+de leitura, os status, a normalização do CVV e o webhook; os endpoints ainda não.
 
 ```ruby
 client = PagBankSDK::Client.new(
@@ -48,6 +48,28 @@ Depois de `PagBankSDK::NetworkError` ou `PagBankSDK::ServerError` numa escrita, 
 PagBankSDK::IdempotencyKey.for(namespace_uuid, 'cancel', subscription_id) # 32 hex
 PagBankSDK::Card.security_code('7') # => "007"; sem dígito levanta InvalidInput
 ```
+
+## Webhook
+
+Verifique a assinatura sobre o corpo **cru**, antes de qualquer parse.
+
+```ruby
+public_key = PagBankSDK::Webhook.fetch_public_key(
+  token: ENV.fetch('PAGBANK_TOKEN'), environment: :sandbox, # em produção, base_url
+)
+signature = request.headers['x-payload-signature']
+raw_body = request.raw_post
+
+if PagBankSDK::Webhook.valid_signature?(raw_body, signature, public_key)
+  event = PagBankSDK::Webhook.parse(raw_body) # JSON inválido levanta InvalidResponse
+  event.resource_id # resource.id
+  event.initial_payment_approved? # subscription.initial sozinho não confirma pagamento
+end
+```
+
+A assinatura segue a documentação e ainda não foi observada em Assinaturas (P-10); o
+caminho do pagamento usado por `initial_payment_approved?` também falta confirmar (P-16).
+`event.resource` tem dado pessoal e de cartão: não registre sem filtrar.
 
 ## Requisitos
 
