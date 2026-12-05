@@ -100,7 +100,7 @@
 
 **Por quê**: `OpenSSL::PKey.read` aceita qualquer algoritmo e `verify` segue o tipo da chave: uma chave RSA validaria uma assinatura que não é a ECDSA documentada. Chave cifrada sem senha informada ainda abre prompt no terminal.
 
-**Como aplicar**: confira a classe da chave (`OpenSSL::PKey::EC`), passe senha vazia ao `read` e devolva `false` para qualquer entrada externa inválida, tratando cada assinatura da lista em separado.
+**Como aplicar**: confira a classe da chave (`OpenSSL::PKey::EC`), recuse a que tem a parte privada (erro de configuração que passaria despercebido), passe senha vazia ao `read` e devolva `false` para qualquer entrada externa inválida, tratando cada assinatura da lista em separado.
 
 **Como verificar**: `spec/pagbank_sdk/webhook/signature_spec.rb`.
 
@@ -127,3 +127,11 @@
 **Como aplicar**: toda credencial que vira header é conferida no construtor (String, `\A[[:graph:]]+\z`), sem `strip` silencioso; a mensagem cita o nome do parâmetro, nunca o valor.
 
 **Como verificar**: `spec/pagbank_sdk/connect_spec.rb`, grupo "client credentials".
+
+### Confira o tipo do campo que a gem devolve
+
+**Por quê**: `expect:` do `Transport` só confere se o campo não é vazio; `public_key` numérico ou objeto voltava ao consumidor, e toda assinatura era recusada sem erro.
+
+**Como aplicar**: valor devolvido como String é conferido com `is_a?(String)`, pelo `read:` quando o erro precisa de `status`.
+
+**Como verificar**: `spec/pagbank_sdk/webhook/public_key_spec.rb`.

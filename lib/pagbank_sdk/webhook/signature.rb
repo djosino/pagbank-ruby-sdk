@@ -21,15 +21,14 @@ module PagBankSDK
         end
       end
 
-      # TODO: a private EC key is accepted too, hiding a configuration mistake
-      # (docs/DEBITOS.md).
       def self.read_key(public_key)
         return unless public_key.is_a?(String)
 
         # The empty password stops OpenSSL from prompting for one on the terminal.
         key = OpenSSL::PKey.read(public_key.b.gsub(/\s/, '').unpack1('m0'), '')
-        # Another key type would silently verify with another algorithm.
-        key if key.is_a?(OpenSSL::PKey::EC)
+        # Another key type would silently verify with another algorithm, and a private
+        # key here is a configuration mistake.
+        key if key.is_a?(OpenSSL::PKey::EC) && !key.private?
       rescue ArgumentError, OpenSSL::OpenSSLError
         nil
       end

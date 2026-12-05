@@ -298,10 +298,13 @@ PagBankSDK::Webhook.fetch_public_key(token:, environment: nil, base_url: nil) # 
 - Chave pública: Base64 de DER X.509 (SubjectPublicKeyInfo). Assinatura: Base64.
 - O header pode trazer várias assinaturas separadas por vírgula (rotação): remover espaços
   e aceitar se uma for válida.
-- Header vazio, Base64 inválido, chave ilegível ou que não seja EC: `false`, sem exceção.
+- Header vazio, Base64 inválido, chave ilegível, que não seja EC ou que seja **privada**:
+  `false`, sem exceção.
 - Chave: `GET /public-keys?type=webhook` em `https://sandbox.api.pagseguro.com` (host
   diferente do de Assinaturas), resposta `public_key`. Produção não documentada: exige
   `base_url` (P-10).
+- `public_key` ausente, vazio ou que não seja String levanta `InvalidResponse`, com
+  `status`.
 
 ## 11. Connect
 

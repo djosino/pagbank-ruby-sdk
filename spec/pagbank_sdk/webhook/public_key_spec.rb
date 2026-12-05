@@ -32,11 +32,22 @@ RSpec.describe PagBankSDK::Webhook::PublicKey do
     end
   end
 
-  it 'raises InvalidResponse when the key is missing' do
-    stub_request(:get, url).to_return(body: '{"links":[]}')
+  { 'missing' => '{"links":["leak"]}',
+    'empty' => '{"public_key":"","links":["leak"]}',
+    'a number' => '{"public_key":987654}',
+    'an object' => '{"public_key":{"leak":1}}',
+    'an empty object' => '{"public_key":{}}',
+    'a list' => '{"public_key":["leak"]}',
+    'a boolean' => '{"public_key":false}' }.each do |label, body|
+    it "raises InvalidResponse with the status when public_key is #{label}" do
+      stub_request(:get, url).to_return(body:)
 
-    expect { fetch(environment: :sandbox) }
-      .to raise_error(PagBankSDK::InvalidResponse)
+      expect { fetch(environment: :sandbox) }
+        .to raise_error(PagBankSDK::InvalidResponse) do |error|
+          expect(error).to have_attributes(status: 200, cause: nil)
+          expect(error.message).not_to match(/leak|987654/)
+        end
+    end
   end
 
   it 'raises the typed error of a failure' do
