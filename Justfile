@@ -16,4 +16,4 @@ build:
     gem build pagbank-ruby-sdk.gemspec
     rm -f pagbank-ruby-sdk-*.gem
 
-ci: format-check test audit
+ci: format-check test audit build

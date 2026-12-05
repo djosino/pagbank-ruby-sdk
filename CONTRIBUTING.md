@@ -15,7 +15,7 @@ Requer Ruby 3.3 ou mais novo. O código e as descrições de spec ficam em ingl�
 1. Crie uma branch a partir da `main`. Push direto na `main` é bloqueado.
 2. Escreva os testes junto do código. Valores esperados vêm literalmente das fontes de
    [`docs/REFERENCIAS.md`](docs/REFERENCIAS.md), nunca da própria implementação.
-3. Rode `just ci` (lint, testes e auditoria, a mesma sequência do CI).
+3. Rode `just ci` (lint, testes, auditoria e build; o CI ainda roda gitleaks e instala o pacote isolado).
 4. Atualize `## [Unreleased]` em [`CHANGELOG.md`](CHANGELOG.md) se a mudança for visível ao
    consumidor.
 5. Abra o PR preenchendo o checklist do template e cite a fonte de cada
