@@ -86,6 +86,7 @@ module PagBankSDK
     # [ASSUMPTION https://developer.pagbank.com.br/reference/obter-access-token] P-11:
     # the API token goes as Bearer; how the result is sent in the next call is not
     # documented.
+    # TODO: validate in the sandbox before 0.1.0 (docs/DEBITOS.md).
     def challenge(context: {})
       body = request_challenge(context)
       access_token = body['access_token']

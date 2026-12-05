@@ -1,6 +1,6 @@
 # Arquitetura
 
-Plano para a 0.1.0 (já existem o transporte, os utilitários e o Connect); o contrato está em [`ESPECIFICACAO.md`](ESPECIFICACAO.md).
+Plano para a 0.1.0 (já existem o transporte, os utilitários, o webhook e o Connect); o contrato está em [`ESPECIFICACAO.md`](ESPECIFICACAO.md).
 
 ```
 lib/pagbank_sdk.rb
@@ -14,7 +14,7 @@ lib/pagbank_sdk/
   record.rb            records/         # objetos de leitura
   pagination.rb
   resources/           # plans, customers, subscriptions, invoices, payments, public_keys
-  webhook.rb           webhook/signature.rb
+  webhook.rb           webhook/       # event, events, signature, public_key
   connect.rb
 ```
 

@@ -51,6 +51,11 @@ Rode `just ci` antes de abrir PR. Ruby >= 3.3.
 | `lib/pagbank_sdk/records/invoice.rb` | `Invoice` |
 | `lib/pagbank_sdk/records/payment.rb` | `Payment` |
 | `lib/pagbank_sdk/records/refund.rb` | `Refund` |
+| `lib/pagbank_sdk/webhook.rb` | `Webhook.parse` e a entrada pública do webhook |
+| `lib/pagbank_sdk/webhook/event.rb` | `Webhook::Event` |
+| `lib/pagbank_sdk/webhook/events.rb` | nomes dos eventos |
+| `lib/pagbank_sdk/webhook/signature.rb` | verificação do `x-payload-signature` |
+| `lib/pagbank_sdk/webhook/public_key.rb` | busca da chave pública do webhook |
 | `spec/support/client_helpers.rb` | cliente de teste que coleta o `on_request` |
 | `spec/spec_helper.rb` | WebMock sem rede e SimpleCov |
 | `spec/support/synthetic_data.rb` | CPFs fictícios permitidos nas fixtures |
