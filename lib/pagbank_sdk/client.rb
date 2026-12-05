@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 require 'pagbank_sdk/configuration'
+require 'pagbank_sdk/resources/customers'
+require 'pagbank_sdk/resources/plans'
+require 'pagbank_sdk/resources/public_keys'
 require 'pagbank_sdk/transport'
 
 module PagBankSDK
@@ -21,6 +24,18 @@ module PagBankSDK
       @idempotency_namespace = configuration.idempotency_namespace
       @transport = Transport.new(configuration)
       freeze
+    end
+
+    def plans
+      Resources::Plans.new(self)
+    end
+
+    def customers
+      Resources::Customers.new(self)
+    end
+
+    def public_keys
+      Resources::PublicKeys.new(self)
     end
 
     # Used by the resource classes; every HTTP call goes through here.

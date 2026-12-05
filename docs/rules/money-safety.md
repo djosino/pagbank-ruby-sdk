@@ -38,4 +38,4 @@
 
 **Como aplicar**: `docs/ESPECIFICACAO.md` §4; só criações e leituras levantam `InvalidResponse`.
 
-**Como verificar**: spec de cada um dos três com corpo vazio, `{}` e ilegível (a escrever no W3 e no W5).
+**Como verificar**: spec de cada um dos três com corpo vazio, `{}` e ilegível: troca de cartão em `spec/pagbank_sdk/resources/customers_spec.rb`; cancelamento e estorno a escrever no W5.

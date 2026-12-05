@@ -165,4 +165,42 @@ RSpec.describe 'on_request and the sensitive data filter' do # rubocop:disable R
 
     expect(create_customer(build_client(on_request: nil))).to eq('id' => 'CUST_1')
   end
+
+  describe 'an echoed CVV' do
+    def refuse(sent, echoed)
+      stub_request(:post, "#{ClientHelpers::BASE}/customers")
+        .to_return(status: 400, body: JSON.generate(echoed))
+
+      capture_error do
+        create_customer(payload: { card: { security_code: sent } })
+      end
+    end
+
+    [%w[047 047], ['047', 47], [47, '047'], %w[1234 1234]].each do |sent, back|
+      it "erases #{sent.inspect} repeated as #{back.inspect} under another key" do
+        refuse(sent, { other: back, nested: [{ other: back }] })
+
+        expect(entries.last[:response_body]).to eq(
+          'other' => '[FILTERED]', 'nested' => [{ 'other' => '[FILTERED]' }],
+        )
+      end
+    end
+
+    it 'erases it from error texts, the message and the body' do
+      error = refuse('047', {
+        error_messages: [{ code: '047', description: 'cvv047 invalid (047).',
+                           parameter_name: 'x.047' }],
+      })
+
+      shown = [error.message, error.body, error.errors, entries.last].map(&:inspect)
+      expect(shown.join).not_to include('047')
+    end
+
+    it 'keeps longer numbers that only contain its digits' do
+      refuse('047', { amount: 10_470, reference: '20470' })
+
+      expect(entries.last[:response_body])
+        .to eq('amount' => 10_470, 'reference' => '20470')
+    end
+  end
 end

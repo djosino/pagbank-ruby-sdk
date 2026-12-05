@@ -1,0 +1,22 @@
+{
+  "id": "CUST_00000000-0000-0000-0000-000000000000",
+  "reference_id": "cliente-ficticio",
+  "name": "Fulano de Teste",
+  "email": "assinante@example.com",
+  "tax_id": "12345678909",
+  "phones": [{ "country": "55", "area": "11", "number": "999999999" }],
+  "billing_info": [
+    {
+      "type": "CREDIT_CARD",
+      "card": {
+        "token": "token-ficticio",
+        "brand": "visa",
+        "first_digits": "411111",
+        "last_digits": "1111",
+        "exp_month": "12",
+        "exp_year": "2030",
+        "holder": { "name": "Fulano de Teste" }
+      }
+    }
+  ]
+}

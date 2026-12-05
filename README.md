@@ -5,8 +5,8 @@
 SDK Ruby **não oficial** para a API de Pagamentos Recorrentes (Assinaturas) e o Connect do
 PagBank, sem dependências de runtime além da stdlib.
 
-> **Em construção.** O repositório tem o harness e a especificação. Ainda não há endpoint
-> implementado nem versão publicada no RubyGems: **não use em produção.**
+> **Em construção.** Só parte dos endpoints existe e não há versão publicada no RubyGems:
+> **não use em produção.**
 
 ## Escopo planejado para a 0.1.0
 
@@ -29,8 +29,9 @@ A interface e o comportamento esperados estão na
 ## Cliente
 
 Já existem o cliente, o transporte, os erros, o filtro, a chave de idempotência, os objetos
-de leitura, os status, a normalização do CVV, o webhook e o Connect; os endpoints de
-recorrência ainda não.
+de leitura, os status, a normalização do CVV, o webhook, o Connect, a criação de planos e
+assinantes, a troca de cartão e a chave pública; listagens, assinaturas, faturas,
+pagamentos e estorno ainda não.
 
 ```ruby
 client = PagBankSDK::Client.new(
@@ -49,6 +50,47 @@ Depois de `PagBankSDK::NetworkError` ou `PagBankSDK::ServerError` numa escrita, 
 PagBankSDK::IdempotencyKey.for(namespace_uuid, 'cancel', subscription_id) # 32 hex
 PagBankSDK::Card.security_code('7') # => "007"; sem dígito levanta InvalidInput
 ```
+
+## Planos, assinantes e chave pública
+
+O payload é um `Hash` com os nomes da API, enviado como veio.
+
+```ruby
+client = PagBankSDK::Client.new(
+  token: ENV.fetch('PAGBANK_TOKEN'), environment: :sandbox,
+  idempotency_namespace: namespace_uuid, # necessário para `idempotency:` (partes)
+)
+
+public_key = client.public_keys.fetch # String, para cifrar o cartão no navegador
+# client.public_keys.create cria uma chave: só chame quando quiser de fato
+
+plan = client.plans.create(
+  { name: 'Mensal', amount: { value: 4990, currency: 'BRL' } }, # centavos
+)
+
+card = {
+  type: 'CREDIT_CARD',
+  card: { encrypted: encrypted, security_code: PagBankSDK::Card.security_code(cvv) },
+}
+customer = client.customers.create(
+  { name:, email:, tax_id:, phones:, billing_info: [card] },
+  idempotency: [subscription_id, encrypted], # ou idempotency_key: 'chave pronta'
+)
+
+client.customers.update_billing_info( # o segundo argumento é o Array
+  customer.id, [card], idempotency: [subscription_id, customer.id, encrypted],
+)
+```
+
+- `security_code` precisa ser String de 3 ou 4 dígitos; outro valor (inclusive Integer)
+  levanta `PagBankSDK::InvalidInput` antes da requisição. Use `Card.security_code`.
+- Com `encrypted`, a documentação não permite outro dado de cartão além do
+  `security_code`; a gem não confere, a API recusa.
+- Recusa levanta `PagBankSDK::ValidationError`; `error.fields` traz os campos recusados
+  (`address`, `phones`...), para a aplicação montar a mensagem.
+- Qualquer 2xx na troca de cartão é sucesso; o `Customer` retornado pode vir vazio.
+- Pontos ainda não confirmados no sandbox: P-2, P-7, P-8, P-15 e P-17 em
+  [pendências](docs/PENDENCIAS-PAGBANK.md).
 
 ## Webhook
 

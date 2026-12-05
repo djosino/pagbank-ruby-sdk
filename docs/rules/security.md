@@ -56,6 +56,14 @@
 
 **Como verificar**: `spec/pagbank_sdk/connect_spec.rb`.
 
+### Apague o CVV com qualquer tamanho
+
+**Por quê**: decisão do dono no W3: o CVV é dado de extrema sensibilidade. O mínimo de 4 caracteres do filtro deixava um CVV de 3 dígitos passar quando a API o repetia sob outra chave.
+
+**Como aplicar**: o mínimo de tamanho não vale para `security_code`, `cvv` e `cvc`; apague o valor em texto e número, com e sem zeros à esquerda. Na dúvida entre perder um dado do log e expor o CVV, apague.
+
+**Como verificar**: `spec/pagbank_sdk/observability_spec.rb`, "an echoed CVV".
+
 ### Não encadeie exceção que cita dado
 
 **Por quê**: a causa automática do Ruby leva URL com query (rede) ou o valor recusado (`JSON.generate`) para o coletor de erros do consumidor.

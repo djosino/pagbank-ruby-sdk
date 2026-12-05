@@ -18,6 +18,7 @@ Consultadas em 2026-12-05. Índice completo: <https://developer.pagbank.com.br/l
 | Criar chave pública | [criar-chave-publica-pagamento-recorrente](https://developer.pagbank.com.br/reference/criar-chave-publica-pagamento-recorrente) |
 | Consultar chave pública | [consultar-chave-publica-pagamento-recorrente](https://developer.pagbank.com.br/reference/consultar-chave-publica-pagamento-recorrente) |
 | Criar plano | [criar-plano](https://developer.pagbank.com.br/reference/criar-plano) |
+| Objeto plano | [objeto-plano](https://developer.pagbank.com.br/reference/objeto-plano) |
 | Criar assinante | [criar-assinante](https://developer.pagbank.com.br/reference/criar-assinante) |
 | Listar assinantes | [listar-assinantes](https://developer.pagbank.com.br/reference/listar-assinantes) |
 | Alterar pagamento do assinante | [alterar-dados-de-pagamento-do-assinante](https://developer.pagbank.com.br/reference/alterar-dados-de-pagamento-do-assinante) |

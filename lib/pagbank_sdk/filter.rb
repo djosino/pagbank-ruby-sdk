@@ -16,8 +16,10 @@ module PagBankSDK
     EMAIL = /[^\s@<>"',;:()]+@[^\s@<>"',;:()]+/
     # 11 or more digits, even split by spaces or punctuation (CPF, card number).
     LONG_NUMBER = %r{\d(?:[ ./-]*\d){10,}}
-    # Shorter values would blank unrelated text.
+    # Shorter values would blank unrelated text. The CVV is the exception below.
     MINIMUM_SECRET = 4
+    # Erased whatever their length.
+    CVV_KEYS = %w[security_code cvv cvc].freeze
 
     def self.sensitive_key?(key)
       name = key.to_s.downcase
@@ -30,6 +32,9 @@ module PagBankSDK
       found = secrets + sensitive_values(request)
       @secrets = found.map(&:to_s).select { |value| value.length >= MINIMUM_SECRET }
                       .uniq.sort_by { |value| -value.length }
+      @cvvs = cvv_values(request).uniq
+      # Not inside a longer number, so that amounts and ids survive.
+      @cvv_patterns = @cvvs.map { |cvv| /(?<!\d)#{Regexp.escape(cvv)}(?!\d)/ }
     end
 
     # Returns a deep copy of parsed JSON.
@@ -76,12 +81,31 @@ module PagBankSDK
     end
 
     # Whole value only: a short secret such as a year would blank unrelated amounts.
+    # A CVV sent as "047" may come back as 47.
     def number(value)
-      @secrets.include?(value.to_s) ? MASK : value
+      secret = @secrets.include?(value.to_s) ||
+               @cvvs.any? { |cvv| value == Integer(cvv, 10, exception: false) }
+      secret ? MASK : value
     end
 
     def scrub(string)
-      @secrets.reduce(string.scrub) { |result, secret| result.gsub(secret, MASK) }
+      patterns = @secrets + @cvv_patterns
+      patterns.reduce(string.scrub) { |result, secret| result.gsub(secret, MASK) }
+    end
+
+    # Also zero padded: an Integer 47 stands for the code "047".
+    def cvv_values(value)
+      case value
+      when Hash
+        value.flat_map do |key, item|
+          next cvv_values(item) unless CVV_KEYS.any? { |part| key.to_s.include?(part) }
+
+          code = item.to_s
+          code.empty? ? [] : [code, code.rjust(3, '0')]
+        end
+      when Array then value.flat_map { |item| cvv_values(item) }
+      else []
+      end
     end
 
     def sensitive_values(value, sensitive: false)

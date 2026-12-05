@@ -21,20 +21,21 @@ O que não der para validar por requisição segue a documentação oficial.
 | # | Assunto | Escolha atual | O que confirmar |
 |---|---|---|---|
 | P-1 | URL de produção de Assinaturas | não fixada; exige `base_url` | host oficial (página "Ambientes disponíveis") |
-| P-2 | `security_code` | enviado como String | o schema diz integer, os exemplos mostram String |
+| P-2 | `security_code` | enviado como String; a gem recusa o que não for String de 3 ou 4 dígitos | o schema de `criar-assinante` e de `alterar-dados-de-pagamento-do-assinante` diz integer; se a String é aceita |
 | P-3 | Máximo de `limit` (o `offset` está resolvido em D-6) | `limit=100` | `limit=1000` é aceito, mas o sandbox tinha só 10 registros: o teto real é desconhecido. Não afeta a completude, conferida por `total` e página vazia |
 | P-5 | Campos das faturas | chave `invoices`, campo `occurrence` (observados no sandbox, 2026-12-05) | sem schema na doc; falta confirmar em produção e se o valor é `amount.value` |
 | P-6 | Busca por assinante | header `q` (documentado); o app também tenta `?q=` | qual funciona; `reference_id` como query |
-| P-7 | `PUT /customers/{id}/billing_info` | corpo é o array | o OpenAPI mostra um wrapper `RAW_BODY` |
-| P-8 | `/public-keys` | `GET` lê (observado: `public_key`, `links`), `PUT` cria | se o `PUT` rotaciona a chave |
+| P-7 | `PUT /customers/{id}/billing_info` | corpo é o array | a página mostra o array sob `RAW_BODY` (convenção do ReadMe para corpo na raiz, `[ASSUMPTION]`), sem exemplo de requisição |
+| P-8 | `/public-keys` | `GET` lê (página `consultar-chave-publica-pagamento-recorrente`: `public_key`, `created_at`; observado: `public_key`, `links`), `PUT` sem corpo cria | se o `PUT` rotaciona a chave (a página não diz) |
 | P-9 | Reuso da chave de idempotência | 409 vira `Conflict` | a doc de cancelamento e estorno informa validade de 48 h; falta o código de erro na API de Assinaturas |
 | P-10 | Assinatura do webhook | verificada conforme a doc; o app ainda não usa | se o header chega em Assinaturas, a curva, o host de produção da chave (`GET /public-keys?type=webhook` em `sandbox.api.pagseguro.com`) |
 | P-11 | Connect challenge | Bearer do `api_token`; resposta com `access_token` e `challenge` (referência `obter-access-token`); `grant_type` como na referência (o guia escreve `grand_type`); validade não controlada pela gem (guia: 30 s; exemplo da referência: `expires_in` 300) | se o Bearer vale em `/oauth2/token`, como token e challenge entram na chamada seguinte, a validade real e o host de produção (a referência só lista o sandbox; o `api.pagseguro.com` vem de "Ambientes disponíveis") |
 | P-12 | Estorno | envia `amount` com o valor total | a doc diz que `amount` pode ser omitido, o schema exige `value`; 200 ou 201 |
 | P-13 | Eventos de cobrança recorrente | `subscription.activated` / `.recurrence` | forma do payload quando a cobrança é negada |
 | P-14 | Conta PF | não suportada | a doc diz que a API é só para PJ (401/403) |
-| P-15 | `Content-Type` em `PUT` sem corpo | a gem não define; no Ruby 3.3 o `net/http` acrescenta `application/x-www-form-urlencoded` | se o cancelamento é aceito assim (testar no W5) |
+| P-15 | `Content-Type` em `PUT` sem corpo | a gem não define; no Ruby 3.3 o `net/http` acrescenta `application/x-www-form-urlencoded` | se `public_keys.create` (W8) e o cancelamento (W5) são aceitos assim |
 | P-16 | Pagamento no `subscription.initial` | lê `resource.current_invoice.payments[].status` | o exemplo da página de webhooks não traz `current_invoice`; confirmar o caminho em um payload real |
+| P-17 | Resposta de `POST /plans` | exige `id`, como no `objeto-plano`; sem ele, `InvalidResponse` | a página `criar-plano` documenta o 200 como `{}`; confirmar o corpo real e o status |
 
 ## Observado no sandbox em 2026-12-05
 
