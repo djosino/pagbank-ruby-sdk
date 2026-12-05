@@ -48,6 +48,14 @@
 
 **Como verificar**: `spec/conventions/protocol_spec.rb`.
 
+### Esconda credenciais de todas as formas de exibição
+
+**Por quê**: no Connect, `Data` define o próprio `pretty_print`: redefinir só `inspect` deixaria `pp` mostrar token e challenge.
+
+**Como aplicar**: objeto com credencial redefine `inspect`, `to_s` e, se for `Data`, `pretty_print`. Chave PEM é lida com senha vazia, para o OpenSSL não abrir prompt no terminal.
+
+**Como verificar**: `spec/pagbank_sdk/connect_spec.rb`.
+
 ### Não encadeie exceção que cita dado
 
 **Por quê**: a causa automática do Ruby leva URL com query (rede) ou o valor recusado (`JSON.generate`) para o coletor de erros do consumidor.

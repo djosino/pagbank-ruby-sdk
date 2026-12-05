@@ -3,6 +3,7 @@
 require 'pagbank_sdk/version'
 require 'pagbank_sdk/errors'
 require 'pagbank_sdk/client'
+require 'pagbank_sdk/connect'
 require 'pagbank_sdk/idempotency_key'
 require 'pagbank_sdk/card'
 require 'pagbank_sdk/status'

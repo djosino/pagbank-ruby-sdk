@@ -41,6 +41,7 @@ Rode `just ci` antes de abrir PR. Ruby >= 3.3.
 | `lib/pagbank_sdk/filter.rb` | máscara de cartão e dado pessoal |
 | `lib/pagbank_sdk/instrumentation.rb` | chamada segura do `on_request` |
 | `lib/pagbank_sdk/idempotency_key.rb` | chave determinística e escolha entre partes e chave pronta |
+| `lib/pagbank_sdk/connect.rb` | `PagBankSDK::Connect`: challenge, decifração e chave pública |
 | `lib/pagbank_sdk/card.rb` | normalização do CVV |
 | `lib/pagbank_sdk/status.rb` | constantes de status |
 | `lib/pagbank_sdk/record.rb` | base dos objetos de leitura |

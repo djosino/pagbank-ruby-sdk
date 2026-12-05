@@ -29,7 +29,7 @@ O que não der para validar por requisição segue a documentação oficial.
 | P-8 | `/public-keys` | `GET` lê (observado: `public_key`, `links`), `PUT` cria | se o `PUT` rotaciona a chave |
 | P-9 | Reuso da chave de idempotência | 409 vira `Conflict` | a doc de cancelamento e estorno informa validade de 48 h; falta o código de erro na API de Assinaturas |
 | P-10 | Assinatura do webhook | verificada conforme a doc; o app ainda não usa | se o header chega em Assinaturas, a curva, o host de produção da chave (`GET /public-keys?type=webhook` em `sandbox.api.pagseguro.com`) |
-| P-11 | Connect challenge | Bearer do `api_token` | se vale em `/oauth2/token`, nome do campo `challenge`, como token e challenge entram na chamada seguinte |
+| P-11 | Connect challenge | Bearer do `api_token`; resposta com `access_token` e `challenge` (referência `obter-access-token`); `grant_type` como na referência (o guia escreve `grand_type`); validade não controlada pela gem (guia: 30 s; exemplo da referência: `expires_in` 300) | se o Bearer vale em `/oauth2/token`, como token e challenge entram na chamada seguinte, a validade real e o host de produção (a referência só lista o sandbox; o `api.pagseguro.com` vem de "Ambientes disponíveis") |
 | P-12 | Estorno | envia `amount` com o valor total | a doc diz que `amount` pode ser omitido, o schema exige `value`; 200 ou 201 |
 | P-13 | Eventos de cobrança recorrente | `subscription.activated` / `.recurrence` | forma do payload quando a cobrança é negada |
 | P-14 | Conta PF | não suportada | a doc diz que a API é só para PJ (401/403) |

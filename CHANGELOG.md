@@ -15,3 +15,6 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões em
   `idempotency_namespace` do cliente precisa ser um UUID.
 - Objetos de leitura `Plan`, `Customer`, `Subscription`, `Invoice`, `Payment` e `Refund`,
   constantes em `PagBankSDK::Status` e `PagBankSDK::Card.security_code`.
+- `PagBankSDK::Connect`: `#challenge` (token e challenge já decifrado, sem cache),
+  `.decrypt` (RSA-OAEP SHA-256) e `.public_key_for`. `X_CLIENT_SECRET` ecoado pela API é
+  mascarado.
