@@ -5,6 +5,7 @@ require 'pp'
 # A pair generated for this run: no key is versioned. Generated once, RSA is slow.
 module ConnectKeys
   PAIR = OpenSSL::PKey::RSA.new(2048)
+  SHORT = OpenSSL::PKey::RSA.new(1024)
 end
 
 # https://developer.pagbank.com.br/docs/connect-challenge
@@ -93,6 +94,61 @@ RSpec.describe PagBankSDK::Connect do
     it 'reports a bad key as an argument mistake' do
       expect { described_class.decrypt(encrypt(secret), 'not-a-key') }
         .to raise_error(ArgumentError, /private_key/)
+    end
+  end
+
+  # https://developer.pagbank.com.br/docs/connect-challenge
+  describe 'key size' do
+    let(:message) { 'private_key must have at least 2048 bits' }
+
+    { 'a PEM' => ConnectKeys::SHORT.private_to_pem,
+      'a key object' => ConnectKeys::SHORT }.each do |label, source|
+      it "refuses 1024 bits as #{label} everywhere" do
+        [
+          -> { connect(private_key: source) },
+          -> { described_class.decrypt(encrypt(secret), source) },
+          -> { described_class.public_key_for(source) },
+        ].each do |call|
+          expect(&call).to raise_error(ArgumentError, message) do |error|
+            expect(error.cause).to be_nil
+          end
+        end
+      end
+    end
+
+    it 'accepts more than 2048 bits' do
+      larger = OpenSSL::PKey::RSA.new(3072)
+
+      expect(described_class.public_key_for(larger)).to eq(larger.public_to_pem)
+    end
+  end
+
+  describe 'client credentials' do
+    invalid = { 'a trailing line break' => "leak\n", 'an inner CRLF' => "le\r\nak",
+                'an empty String' => '', 'a blank String' => ' ', 'a number' => 987_654,
+                'invalid bytes' => "leak\xFF" }
+
+    %i[client_id client_secret].each do |name|
+      invalid.each do |label, value|
+        it "refuses #{label} in #{name} without quoting it" do
+          expect { connect(name => value) }.to raise_error(ArgumentError) do |error|
+            expect(error.message)
+              .to eq("#{name} must be a non-empty String without spaces")
+            expect(error.cause).to be_nil
+          end
+          expect(a_request(:any, //)).not_to have_been_made
+        end
+      end
+
+      it "accepts nil in #{name} and sends no header for it" do
+        stub_token
+
+        connect(name => nil).challenge
+
+        expect(a_request(:post, url).with do |request|
+          request.headers.keys.none? { |key| key.downcase.start_with?('x_client') }
+        end).to have_been_made
+      end
     end
   end
 
@@ -208,13 +264,39 @@ RSpec.describe PagBankSDK::Connect do
       end
     end
 
-    it 'raises without content when the challenge cannot be decrypted' do
-      stub_token(body: { access_token: token, challenge: 'bGVhaw==' }.to_json)
+    # The hook and the error must tell the same story about an unusable 200.
+    no_token = 'PagBank unreadable response (no access_token)'
+    unreadable = 'could not decrypt the challenge'
+    {
+      'a missing access_token' =>
+        [{ challenge: 'leak-challenge' }, PagBankSDK::InvalidResponse, no_token],
+      'an empty access_token' =>
+        [{ access_token: '', challenge: 'leak-challenge' },
+         PagBankSDK::InvalidResponse, no_token],
+      'a numeric access_token' =>
+        [{ access_token: 987_654, challenge: 'leak-challenge' },
+         PagBankSDK::InvalidResponse, no_token],
+      'an undecryptable challenge' =>
+        [{ access_token: 'leak-token', challenge: 'bGVhaw==' },
+         PagBankSDK::Error, unreadable],
+      'a numeric challenge' =>
+        [{ access_token: 'leak-token', challenge: 987_654 },
+         PagBankSDK::Error, unreadable],
+    }.each do |label, (body, klass, message)|
+      it "reports status and error once for #{label}" do
+        stub_token(body: body.to_json)
 
-      error = capture_error { connect.challenge }
+        error = capture_error { connect.challenge }
 
-      expect(error.message).to eq('could not decrypt the challenge')
-      expect(error.body).to be_nil
+        expect(error).to be_an_instance_of(klass)
+        expect(error).to have_attributes(message:, status: 200, body: nil,
+          errors: [], cause: nil)
+        expect(entries.size).to eq(1)
+        expect(entries.first).to include(
+          response_status: 200, response_body: nil, error_message: message,
+        )
+        expect([error.inspect, entries].join).not_to match(/leak|987654|bGVhaw/)
+      end
     end
 
     it 'masks a client secret echoed by the API' do

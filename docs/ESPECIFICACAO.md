@@ -316,15 +316,29 @@ connect.challenge(context: {})   # => Data(:access_token, :challenge) já decifr
 ```
 
 - Host: `https://sandbox.api.pagseguro.com` / `https://api.pagseguro.com`; `base_url`
-  sobrescreve.
+  sobrescreve. `[ASSUMPTION]` (P-11): as fontes não fecham.
+  [`connect-challenge`](https://developer.pagbank.com.br/docs/connect-challenge) diz que o
+  challenge é o segundo fator da API de Transferência;
+  [`ambientes-disponiveis`](https://developer.pagbank.com.br/docs/ambientes-disponiveis)
+  põe Transferência em `secure.sandbox.api.pagseguro.com` / `secure.api.pagseguro.com`;
+  [`obter-access-token`](https://developer.pagbank.com.br/reference/obter-access-token)
+  lista só `https://sandbox.api.pagseguro.com`.
 - `POST /oauth2/token`, corpo `{ "grant_type": "challenge", "scope": "certificate.create" }`;
   `X_CLIENT_ID` / `X_CLIENT_SECRET` só quando informados (P-11).
+- `client_id` e `client_secret`, quando não são `nil`, precisam ser String não vazia, sem
+  espaço nem caractere de controle; senão `Connect.new` levanta `ArgumentError` com o nome
+  do parâmetro. O formato é escolha da gem, não da documentação. Um não exige o outro.
 - Decifração RSA-OAEP com SHA-256 no hash **e** no MGF1:
   `key.decrypt(bytes, 'rsa_padding_mode' => 'oaep', 'rsa_oaep_md' => 'sha256', 'rsa_mgf1_md' => 'sha256')`.
 - O token vale 30 s: a gem não faz cache. `#inspect` do resultado não mostra os valores.
 - Erro de decifração vira `PagBankSDK::Error` sem o conteúdo.
-- `private_key` é um PEM sem senha ou `OpenSSL::PKey::RSA`; outra coisa é `ArgumentError`.
-- Resposta sem `access_token` ou `challenge` é `InvalidResponse`, sem o corpo.
+- `private_key` é um PEM sem senha ou `OpenSSL::PKey::RSA` com 2048 bits ou mais
+  ([guia](https://developer.pagbank.com.br/docs/connect-challenge)); outra coisa é
+  `ArgumentError`, em `new`, `decrypt` e `public_key_for`.
+- Resposta sem `access_token` (ou com um que não seja String não vazia) ou sem `challenge`
+  é `InvalidResponse`, sem o corpo.
+- Em `#challenge`, todo erro sobre a resposta (inclusive o de decifração) leva `status`, e
+  o `on_request` recebe o mesmo `error_message`, numa única chamada.
 
 ## 12. Utilitários
 

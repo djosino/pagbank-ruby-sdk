@@ -163,6 +163,15 @@ privada e expor a rota da chave pública são responsabilidade da aplicação
 ([guia](https://developer.pagbank.com.br/docs/connect-challenge)). O uso do resultado na
 chamada seguinte ainda não foi confirmado ([pendência P-11](docs/PENDENCIAS-PAGBANK.md)).
 
+**O host também não está confirmado**, nem no sandbox nem em produção: a gem usa
+`sandbox.api.pagseguro.com` e `api.pagseguro.com`, mas a documentação põe a API de
+Transferência em hosts `secure.*` e a referência do token só lista o sandbox. Antes de usar
+`environment: :production`, que envia o token da conta, confirme o host com o PagBank ou
+informe `base_url`.
+
+`client_id` e `client_secret`, quando informados, não podem ser vazios nem ter espaço ou
+quebra de linha (ao ler de arquivo, use `strip` na aplicação).
+
 ## Requisitos
 
 Ruby 3.3 ou mais novo.

@@ -111,3 +111,19 @@
 **Como aplicar**: validação de conteúdo do payload usa o `check:` do `Transport`, que recebe o JSON serializado já lido, antes da requisição.
 
 **Como verificar**: `spec/pagbank_sdk/resources/customers_spec.rb`, grupo `security_code`.
+
+### Valide a resposta antes de notificar o gancho
+
+**Por quê**: o `Connect` validava `access_token` e decifrava depois do `Transport`: o log mostrava 200 sem erro para uma chamada que levantou, e o erro saía sem `status`.
+
+**Como aplicar**: conferência extra do corpo de uma resposta usa o `read:` do `Transport`, aplicado pelo `ResponseParser` antes do `on_request`; não notifique de novo nem levante depois do `call`.
+
+**Como verificar**: `spec/pagbank_sdk/connect_spec.rb`, "reports status and error once".
+
+### Recuse credencial mal formada na construção
+
+**Por quê**: `client_secret` lido de arquivo, com quebra de linha, só falhava na requisição, como `ArgumentError` cru do `net/http`, sem passar pelo gancho; vazio virava header vazio.
+
+**Como aplicar**: toda credencial que vira header é conferida no construtor (String, `\A[[:graph:]]+\z`), sem `strip` silencioso; a mensagem cita o nome do parâmetro, nunca o valor.
+
+**Como verificar**: `spec/pagbank_sdk/connect_spec.rb`, grupo "client credentials".

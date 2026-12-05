@@ -14,6 +14,7 @@ O que falta e o efeito hoje. Pago o débito, a linha sai no mesmo PR.
 | TODO: `valid_signature?` aceita chave EC privada como `public_key` | erro de configuração passa despercebido | `lib/pagbank_sdk/webhook/signature.rb` |
 | TODO: README não orienta guardar a chave nem tratar assinatura inválida | quem copia o exemplo busca a chave a cada notificação | W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
 | TODO: validar o Connect challenge no sandbox (P-11) | Bearer em `/oauth2/token`, campos da resposta, uso na chamada seguinte, validade e host de produção não observados | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
+| TODO: confirmar o host do Connect (P-11) | `environment: :production` envia o token da conta a um host não confirmado | decisão do mantenedor (issue #38) e W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
 | TODO: confirmar o corpo de `POST /plans` (P-17) | se vier sem `id`, plano criado vira `InvalidResponse` | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
 | TODO: validar `security_code` como String (P-2) | assinante e troca de cartão podem ser recusados | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
 | TODO: validar o corpo da troca de cartão como array (P-7) | `update_billing_info` pode ser recusado | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
