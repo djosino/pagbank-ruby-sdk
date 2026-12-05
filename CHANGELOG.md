@@ -11,3 +11,7 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões em
   e `on_request`; sem retry e sem seguir redirect.
 - Erros tipados sob `PagBankSDK::Error`, com `status`, `body`, `errors` e `fields`.
 - Gancho `on_request` com cartão e dado pessoal já mascarados.
+- `PagBankSDK::IdempotencyKey.for`: chave determinística (UUID v5 sem hífens). O
+  `idempotency_namespace` do cliente precisa ser um UUID.
+- Objetos de leitura `Plan`, `Customer`, `Subscription`, `Invoice`, `Payment` e `Refund`,
+  constantes em `PagBankSDK::Status` e `PagBankSDK::Card.security_code`.

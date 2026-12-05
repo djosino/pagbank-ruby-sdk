@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'uri'
+require 'pagbank_sdk/idempotency_key'
 
 module PagBankSDK
   # Validated, immutable settings of one client: one per environment and account.
@@ -41,6 +42,11 @@ module PagBankSDK
       # Whitespace or control characters would break the Authorization header.
       unless token.is_a?(String) && token.match?(/\A[[:graph:]]+\z/)
         raise ArgumentError, 'token must be a non-empty String without spaces'
+      end
+
+      # Fails here rather than on the first write.
+      unless idempotency_namespace.nil?
+        IdempotencyKey.validate_namespace(idempotency_namespace)
       end
 
       @token = token.dup.freeze

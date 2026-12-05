@@ -6,7 +6,7 @@
 
 **Como aplicar**: UUID v5 (RFC 4122, namespace convertido para 16 bytes), partes unidas por `:`, sem hífen. Mesmos vetores de `docs/ESPECIFICACAO.md` §6.
 
-**Como verificar**: a spec de `PagBankSDK::IdempotencyKey` fixa os vetores literais.
+**Como verificar**: `spec/pagbank_sdk/idempotency_key_spec.rb` fixa os vetores literais.
 
 ### Nunca repita requisição automaticamente
 

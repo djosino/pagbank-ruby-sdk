@@ -28,7 +28,8 @@ A interface e o comportamento esperados estão na
 
 ## Cliente
 
-Já existem o cliente, o transporte, os erros e o filtro; os endpoints ainda não.
+Já existem o cliente, o transporte, os erros, o filtro, a chave de idempotência, os objetos
+de leitura, os status e a normalização do CVV; os endpoints ainda não.
 
 ```ruby
 client = PagBankSDK::Client.new(
@@ -42,6 +43,11 @@ client = PagBankSDK::Client.new(
 Depois de `PagBankSDK::NetworkError` ou `PagBankSDK::ServerError` numa escrita, o resultado
 é **desconhecido**: a operação pode ter sido efetivada. O mesmo vale para
 `PagBankSDK::InvalidResponse` numa criação. A gem não repete requisições.
+
+```ruby
+PagBankSDK::IdempotencyKey.for(namespace_uuid, 'cancel', subscription_id) # 32 hex
+PagBankSDK::Card.security_code('7') # => "007"; sem dígito levanta InvalidInput
+```
 
 ## Requisitos
 
