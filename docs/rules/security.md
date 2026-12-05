@@ -38,4 +38,4 @@
 
 **Como aplicar**: vetores e exemplos com valores fictícios; nada de nomes de repositório privado, caminhos de máquina ou ids reais.
 
-**Como verificar**: antes do PR, `grep -rnE '/home/|~/workspace' --exclude-dir=.git .` não acha nada fora desta rule; revisão procura nomes do consumidor.
+**Como verificar**: antes do PR, `git grep -nE '/home/[a-z]|~/workspace' -- ':!docs/rules/security.md'` não acha nada; revisão procura nomes do consumidor.

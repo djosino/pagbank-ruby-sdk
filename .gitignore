@@ -11,3 +11,6 @@ Gemfile.lock
 .claude/exec.log
 .agents/
 skills-lock.json
+*.pem
+*.key
+credentials*
