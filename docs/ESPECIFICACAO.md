@@ -97,7 +97,8 @@ Regras comuns:
   consumidor varre `customers.all`. A gem não confere `tax_id`; quem compara é o consumidor.
 
 - Payload é um `Hash` com os **nomes da API**, enviado como veio. A gem não renomeia campos.
-- Ids em caminho são codificados; id vazio levanta `ArgumentError` antes da requisição.
+- Ids em caminho são codificados; id vazio, `.` ou `..`
+  levanta `ArgumentError` antes da requisição (`.` e `..` mudariam o recurso apontado).
 - Escrita aceita `idempotency:` (partes) **ou** `idempotency_key:` (pronta), nunca ambos.
   Onde a coluna diz "sim", um dos dois é obrigatório.
 - Todo método aceita `context:` (Hash opaco devolvido no `on_request`).
@@ -212,14 +213,15 @@ documentar no README.
 - `endpoint` e `path` nunca levam query string; o termo de busca nunca é registrado, nem em
   `error_message` (mensagens de rede são montadas sem a URL completa).
 - Mascarar em qualquer profundidade, no pedido e na resposta: `encrypted`,
-  `security_code`, `number` (dentro de `card`), `cvv`, `cvc`, `token`, `first_digits`,
+  `security_code`, `number`, `cvv`, `cvc`, `token`, `first_digits`,
   `last_digits`, `exp_month`, `exp_year`, `holder`, `access_token`, `challenge`,
-  `password`, `secret`, `tax_id`, `cpf`, `email`, `name` (de pessoa), `phones`,
+  `password`, `secret`, `tax_id`, `cpf`, `email`, `name`, `phones`,
   `birth_date`, `address`.
 - `name` e `number` são mascarados em qualquer lugar, inclusive no nome do plano: o filtro
   não adivinha se é de pessoa.
 - O token, o termo de busca e os valores sensíveis do pedido (4 caracteres ou mais) são
-  apagados mesmo que a resposta os repita sob outra chave.
+  apagados mesmo que a resposta os repita sob outra chave. Número JSON só é apagado quando
+  é igual ao valor inteiro.
 - `error_messages[].description` passa por máscara de e-mail e de sequências com 11 ou mais dígitos, mesmo separados por
   espaço, ponto, hífen ou barra (CPF formatado, cartão em grupos).
 - `/oauth2/token`: corpo da resposta **nunca** vai ao gancho.

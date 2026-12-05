@@ -44,6 +44,17 @@ RSpec.describe 'on_request and the sensitive data filter' do # rubocop:disable R
     expect(delivered).to include('ref-1')
   end
 
+  it 'masks a sensitive number the response repeats under another key' do
+    stub_request(:post, "#{base}/customers")
+      .to_return(body: '{"id":"CUST_1","echo":999999999,"amount":1999999999}')
+
+    create_customer(build_client, payload: { phones: [{ number: 999_999_999 }] })
+
+    expect(entries.first[:response_body]).to eq(
+      'id' => 'CUST_1', 'echo' => '[FILTERED]', 'amount' => 1_999_999_999,
+    )
+  end
+
   it 'does not touch what the caller sent or receives' do
     stub_request(:post, "#{base}/customers")
       .to_return(body: '{"id":"CUST_1","email":"a@example.test"}')
