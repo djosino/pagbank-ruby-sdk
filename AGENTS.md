@@ -22,7 +22,7 @@ Este arquivo é a fonte única das instruções para agentes de IA. O `CLAUDE.md
 | `just format` | `bundle exec rubocop -A` |
 | `just audit` | `bundler-audit check --update` |
 | `just build` | empacota a gem e remove o `.gem` |
-| `just ci` | lint + testes + auditoria, a mesma sequência do CI |
+| `just ci` | lint, testes, auditoria e build; o CI ainda roda gitleaks e instala o pacote isolado |
 
 Rode `just ci` antes de abrir PR. Ruby >= 3.3.
 
