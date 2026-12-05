@@ -24,6 +24,14 @@
 
 **Como verificar**: specs da paginação, um caso por proteção.
 
+### Trate `offset` como número de página
+
+**Por quê**: a doc é ambígua e a especificação inicial lia como índice de registro; no sandbox (2026-12-05) é a página. `offset=100` volta vazio e a lista sai parcial em silêncio.
+
+**Como aplicar**: `offset` 0, 1, 2… com `limit` fixo, conferindo `result_set.total` (D-6).
+
+**Como verificar**: spec da paginação com mais de uma página confere `offset=1` na segunda requisição (a escrever no W4).
+
 ### Trate qualquer 2xx como sucesso ao cancelar, estornar ou trocar cartão
 
 **Por quê**: revisão da especificação inicial: exigir `id` no corpo faria um cancelamento aceito (200 `{}`) virar erro, com o consumidor registrando o contrário do PagBank.

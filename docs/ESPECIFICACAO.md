@@ -78,13 +78,14 @@ client = PagBankSDK::Client.new(
 | `POST /plans` | `plans.create(payload)` | opcional | `name` e `amount {value, currency}` obrigatórios |
 | `POST /customers` | `customers.create(payload)` | sim | `billing_info[].card.encrypted`; com `encrypted`, nenhum outro dado de cartão além do `security_code` (P-7) |
 | `PUT /customers/{id}/billing_info` | `customers.update_billing_info(id, items)` | sim | corpo é o **array** |
-| `GET /customers` | `customers.each` / `.all` | não | `offset`, `limit`; chave `customers`, `result_set.total` (P-3) |
-| `GET /customers` com `q` | `customers.search(term, via: :header, offset: nil, limit: nil)` | não | uma página, `SearchResult(items, total)`; `via: :header` (documentado) ou `:query` (o consumidor observado tenta primeiro a query) (P-6) |
+| `GET /customers` | `customers.each` / `.all` | não | `offset` (número da página), `limit`; chave `customers`, `result_set.total` |
+| `GET /customers` com `q` | `customers.search(term, via: :header, offset: nil, limit: nil)` | não | uma página, `SearchResult(items, total)`; `via: :header` (documentado) ou `:query` (P-6); `offset` é o número da página |
 | `POST /subscriptions` | `subscriptions.create(payload)` | sim | `reference_id` (máx. 65), `plan.id`, `customer.id`, `payment_method[]` |
-| `GET /subscriptions` | `subscriptions.each` / `.all` | não | chave `subscriptions`; paginação não documentada (P-4) |
+| `GET /subscriptions` | `subscriptions.each` / `.all` | não | chave `subscriptions`; pagina como `customers` (observado) |
+| `GET /subscriptions/{id}` | `subscriptions.find(id)` | não | campos em `PENDENCIAS-PAGBANK.md`; inexistente: 404 |
 | `PUT /subscriptions/{id}/cancel` | `subscriptions.cancel(id)` | sim (máx. 64) | sem corpo; irreversível |
 | `GET /subscriptions/{id}/invoices` | `subscriptions.invoices(id)` | não | `offset`, `limit` (padrão 100); lista inteira pela §7; chave `invoices` (P-5) |
-| `GET /invoices/{id}/payments` | `invoices.payments(id)` | não | lista inteira pela §7; chave `payments`, `result_set.total` (P-15) |
+| `GET /invoices/{id}/payments` | `invoices.payments(id)` | não | lista inteira pela §7; chave `payments`, `result_set.total` |
 | `POST /payments/{id}/refunds` | `payments.refund(id, payload)` | sim | `amount {value, currency}`; só estorno total |
 | `GET /public-keys` | `public_keys.fetch` | não | retorna a String `public_key` ou levanta (P-8) |
 | `PUT /public-keys` | `public_keys.create` | não | cria; retorna a String `public_key`. O consumidor decide quando chamar |
@@ -128,8 +129,8 @@ Vale para **toda** listagem: `customers`, `subscriptions`, `subscriptions.invoic
 `invoices.payments`. `all` (e os métodos que retornam Array) devolve a lista **inteira** ou
 levanta `IncompleteListing`; `each` é um Enumerator que levanta no mesmo ponto.
 
-1. `limit=100`; o `offset` seguinte é o anterior **mais a quantidade de itens recebidos**
-   (nunca um passo fixo).
+1. `limit=100` fixo; `offset` é o **número da página** (0, 1, 2…), nunca a quantidade de
+   registros (D-6).
 2. Itens são deduplicados por `id`.
 3. Com `result_set.total`: encerrar quando a quantidade de ids únicos atingir o total;
    página vazia antes disso levanta.
@@ -140,12 +141,9 @@ levanta `IncompleteListing`; `each` é um Enumerator que levanta no mesmo ponto.
 7. Chave da lista ausente ou que não é array: levanta.
 8. HTTP não 2xx ou erro de rede em qualquer página: levanta o erro, sem lista parcial.
 
-`invoices.payments` segue as mesmas regras, apesar de a doc não descrever paginação nela:
-se o servidor ignorar o `offset` e não enviar total, levanta em vez de adivinhar (P-15).
+`invoices.payments` segue as mesmas regras: o sandbox envia `result_set.total` (D-7).
 
-**Bloqueante para a 0.1.0:** a doc de assinantes e de faturas também permite ler `offset`
-como número da página. Nesse caso, sem `total`, a lista sairia parcial em silêncio.
-Confirmar no sandbox, em cada listagem, a semântica de `offset` e o máximo de `limit` (P-3).
+Uma spec deve provar que, com mais de 100 registros, a segunda requisição usa `offset=1`.
 
 ## 8. Respostas e erros
 
@@ -297,7 +295,5 @@ connect.challenge(context: {})   # => Data(:access_token, :challenge) já decifr
 - [ ] Assinatura de webhook testada com par EC gerado na spec.
 - [ ] Connect testado com par RSA gerado na spec.
 - [ ] Cobertura mínima 95% linhas / 85% ramos; `just ci` verde em 3.3, 3.4 e estável.
-- [ ] **Obrigatório:** P-3 e P-15 testadas no sandbox, com o resultado na especificação, e a
-  marca de bloqueio removida de `PENDENCIAS-PAGBANK.md` (o `release.yml` recusa enquanto
-  existir).
-- [ ] Demais pendências (P-1 a P-14) testadas ou documentadas no README.
+- [x] Semântica de `offset` confirmada no sandbox (D-6, D-7).
+- [ ] Demais pendências (`PENDENCIAS-PAGBANK.md`) testadas ou documentadas no README.
