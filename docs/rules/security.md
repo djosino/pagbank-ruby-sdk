@@ -60,7 +60,7 @@
 
 **Por quê**: decisão do dono no W3: o CVV é dado de extrema sensibilidade. O mínimo de 4 caracteres do filtro deixava um CVV de 3 dígitos passar quando a API o repetia sob outra chave.
 
-**Como aplicar**: o mínimo de tamanho não vale para `security_code`, `cvv` e `cvc`; apague o valor em texto e número, com e sem zeros à esquerda. Na dúvida entre perder um dado do log e expor o CVV, apague.
+**Como aplicar**: o mínimo de tamanho não vale para `security_code`, `cvv` e `cvc`, sem diferenciar caixa na chave; apague o valor em texto e número, com e sem zeros à esquerda (a revisão do W3 achou `"047"` voltando legível como `"47"`). Na dúvida entre perder um dado do log e expor o CVV, apague.
 
 **Como verificar**: `spec/pagbank_sdk/observability_spec.rb`, "an echoed CVV".
 
@@ -87,3 +87,11 @@
 **Como aplicar**: confira a classe da chave (`OpenSSL::PKey::EC`), passe senha vazia ao `read` e devolva `false` para qualquer entrada externa inválida, tratando cada assinatura da lista em separado.
 
 **Como verificar**: `spec/pagbank_sdk/webhook/signature_spec.rb`.
+
+### Valide o payload como ele será enviado
+
+**Por quê**: a revisão do W3 achou que a checagem de `security_code` olhava só os objetos Ruby: um objeto com `to_json` próprio, ou `billing_info` como um único `Hash`, enviava o CVV como Integer sem erro.
+
+**Como aplicar**: validação de conteúdo do payload usa o `check:` do `Transport`, que recebe o JSON serializado já lido, antes da requisição.
+
+**Como verificar**: `spec/pagbank_sdk/resources/customers_spec.rb`, grupo `security_code`.

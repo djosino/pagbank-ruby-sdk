@@ -77,7 +77,7 @@ client = PagBankSDK::Client.new(
 | Método e caminho | Método Ruby | Idempotência | Observação |
 |---|---|---|---|
 | `POST /plans` | `plans.create(payload)` | opcional | `name` e `amount {value, currency}` obrigatórios |
-| `POST /customers` | `customers.create(payload)` | sim | `billing_info[].card.encrypted`; com `encrypted`, nenhum outro dado de cartão além do `security_code` (P-7) |
+| `POST /customers` | `customers.create(payload)` | sim | `billing_info[].card.encrypted`; com `encrypted`, nenhum outro dado de cartão além do `security_code` (P-18) |
 | `PUT /customers/{id}/billing_info` | `customers.update_billing_info(id, items)` | sim | corpo é o **array** |
 | `GET /customers` | `customers.each` / `.all` | não | `offset` (número da página), `limit`; chave `customers`, `result_set.total` |
 | `GET /customers` com `q` | `customers.search(term, via: :header, offset: nil, limit: nil)` | não | uma página, `SearchResult(items, total)`; `via: :header` (documentado) ou `:query` (P-6); `offset` é o número da página |

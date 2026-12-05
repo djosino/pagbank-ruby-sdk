@@ -26,13 +26,15 @@ module PagBankSDK
     # endpoint: path template, such as "/subscriptions/{id}/cancel"
     # params:   values of the template placeholders
     # expect:   see ResponseParser
+    # check:    receives the payload as it will be sent and raises to refuse it
     #
     # Returns the parsed body (nil when `expect: :any` and there is nothing to read).
     def call(service:, method:, endpoint:, params: {}, query: {}, headers: {},
-      payload: nil, idempotency_key: nil, expect: :json, context: {})
+      payload: nil, idempotency_key: nil, expect: :json, context: {}, check: nil)
       path = expand(endpoint, params)
       body = encode(payload)
       sent = body && JSON.parse(body)
+      check&.call(sent)
       filter = build_filter(sent, query, headers)
       entry = { service:, method:, endpoint:, path:, request_payload: filter.call(sent),
                 response_status: nil, response_body: nil, error_message: nil,

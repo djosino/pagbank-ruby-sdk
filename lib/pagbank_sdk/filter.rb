@@ -93,19 +93,25 @@ module PagBankSDK
       patterns.reduce(string.scrub) { |result, secret| result.gsub(secret, MASK) }
     end
 
-    # Also zero padded: an Integer 47 stands for the code "047".
+    # With and without leading zeros: "047", 47 and "47" are the same code.
     def cvv_values(value)
       case value
       when Hash
         value.flat_map do |key, item|
-          next cvv_values(item) unless CVV_KEYS.any? { |part| key.to_s.include?(part) }
+          name = key.to_s.downcase
+          next cvv_values(item) unless CVV_KEYS.any? { |part| name.include?(part) }
 
-          code = item.to_s
-          code.empty? ? [] : [code, code.rjust(3, '0')]
+          cvv_forms(item.to_s)
         end
       when Array then value.flat_map { |item| cvv_values(item) }
       else []
       end
+    end
+
+    def cvv_forms(code)
+      return [] if code.empty?
+
+      [code, code.rjust(3, '0'), code.sub(/\A0+(?=\d)/, '')]
     end
 
     def sensitive_values(value, sensitive: false)

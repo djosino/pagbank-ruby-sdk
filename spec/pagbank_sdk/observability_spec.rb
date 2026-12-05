@@ -176,7 +176,8 @@ RSpec.describe 'on_request and the sensitive data filter' do # rubocop:disable R
       end
     end
 
-    [%w[047 047], ['047', 47], [47, '047'], %w[1234 1234]].each do |sent, back|
+    [%w[047 047], ['047', 47], [47, '047'], %w[047 47],
+     %w[1234 1234]].each do |sent, back|
       it "erases #{sent.inspect} repeated as #{back.inspect} under another key" do
         refuse(sent, { other: back, nested: [{ other: back }] })
 
@@ -184,6 +185,15 @@ RSpec.describe 'on_request and the sensitive data filter' do # rubocop:disable R
           'other' => '[FILTERED]', 'nested' => [{ 'other' => '[FILTERED]' }],
         )
       end
+    end
+
+    it 'erases it whatever the case of the key that sent it' do
+      stub_request(:post, "#{ClientHelpers::BASE}/customers")
+        .to_return(status: 400, body: '{"other":"987"}')
+
+      capture_error { create_customer(payload: { card: { Security_Code: '987' } }) }
+
+      expect(entries.last[:response_body]).to eq('other' => '[FILTERED]')
     end
 
     it 'erases it from error texts, the message and the body' do
