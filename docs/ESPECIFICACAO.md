@@ -109,7 +109,11 @@ Regras comuns:
 - Header: **`idempotency-key`**. A doc mostra `x-idempotency-key`, recusado pelo sandbox.
 - `PagBankSDK::IdempotencyKey.for(namespace, *parts)`: UUID v5 (RFC 4122; namespace
   convertido para 16 bytes) de `parts.join(':')`, sem hífens (32 hex).
-- Parte `nil` ou vazia levanta `ArgumentError`.
+- Parte `nil` ou vazia, nenhuma parte ou namespace que não seja UUID levanta
+  `ArgumentError`; o `Client` recusa o namespace inválido já na construção.
+- Chave pronta fora de 1 a 200 alfanuméricos (64 no cancelamento), `idempotency` junto com
+  `idempotency_key`, ou falta das duas onde é obrigatória: `ArgumentError`, sem repetir o
+  valor na mensagem.
 - A doc de cancelamento e de estorno informa validade de 48 h: depois disso, não conte com
   a chave para evitar repetição. O erro `idempotency_key_in_use` (HTTP 409) é documentado
   em outra API (P-9). Chave explícita: só alfanumérico.
@@ -164,7 +168,13 @@ ausente vira `nil`. `#inspect` não mostra dado pessoal nem de cartão.
 | `Payment` | `id`, `status`, `invoice_id`, `amount_cents`, `created_at` |
 | `Refund` | `id`, `status`, `amount_cents`, `created_at` |
 
-Status ficam como a String da API (constantes em `PagBankSDK::Status`). Assinatura:
+Caminhos que não têm o nome do leitor: `customer_id` é `customer.id`; `invoice_id` é
+`invoice.id`; `amount_cents` é `amount.value`, exceto em `Payment`, onde é
+`invoice.amount.value`. Em `Invoice` o caminho é `[ASSUMPTION]` (P-5). `#inspect` mostra só
+`id` e `status`.
+
+Status ficam como a String da API (constantes em `PagBankSDK::Status::Subscription` e
+`PagBankSDK::Status::Invoice`, cada um com `ALL`). Assinatura:
 `ACTIVE EXPIRED CANCELED SUSPENDED OVERDUE TRIAL PENDING PENDING_ACTION`. Fatura:
 `PAID UNPAID WAITING OVERDUE`. Datas ficam como String; o consumidor interpreta.
 

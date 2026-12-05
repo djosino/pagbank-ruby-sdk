@@ -1,6 +1,6 @@
 # Arquitetura
 
-Plano para a 0.1.0 (o transporte já existe); o contrato está em [`ESPECIFICACAO.md`](ESPECIFICACAO.md).
+Plano para a 0.1.0 (já existem o transporte e os utilitários); o contrato está em [`ESPECIFICACAO.md`](ESPECIFICACAO.md).
 
 ```
 lib/pagbank_sdk.rb

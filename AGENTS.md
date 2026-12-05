@@ -40,6 +40,16 @@ Rode `just ci` antes de abrir PR. Ruby >= 3.3.
 | `lib/pagbank_sdk/errors.rb` | hierarquia de erros |
 | `lib/pagbank_sdk/filter.rb` | máscara de cartão e dado pessoal |
 | `lib/pagbank_sdk/instrumentation.rb` | chamada segura do `on_request` |
+| `lib/pagbank_sdk/idempotency_key.rb` | chave determinística e escolha entre partes e chave pronta |
+| `lib/pagbank_sdk/card.rb` | normalização do CVV |
+| `lib/pagbank_sdk/status.rb` | constantes de status |
+| `lib/pagbank_sdk/record.rb` | base dos objetos de leitura |
+| `lib/pagbank_sdk/records/plan.rb` | `Plan` |
+| `lib/pagbank_sdk/records/customer.rb` | `Customer` |
+| `lib/pagbank_sdk/records/subscription.rb` | `Subscription` |
+| `lib/pagbank_sdk/records/invoice.rb` | `Invoice` |
+| `lib/pagbank_sdk/records/payment.rb` | `Payment` |
+| `lib/pagbank_sdk/records/refund.rb` | `Refund` |
 | `spec/support/client_helpers.rb` | cliente de teste que coleta o `on_request` |
 | `spec/spec_helper.rb` | WebMock sem rede e SimpleCov |
 | `spec/support/synthetic_data.rb` | CPFs fictícios permitidos nas fixtures |

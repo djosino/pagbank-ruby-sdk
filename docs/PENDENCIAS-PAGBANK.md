@@ -23,7 +23,7 @@ O que não der para validar por requisição segue a documentação oficial.
 | P-1 | URL de produção de Assinaturas | não fixada; exige `base_url` | host oficial (página "Ambientes disponíveis") |
 | P-2 | `security_code` | enviado como String | o schema diz integer, os exemplos mostram String |
 | P-3 | Máximo de `limit` (o `offset` está resolvido em D-6) | `limit=100` | `limit=1000` é aceito, mas o sandbox tinha só 10 registros: o teto real é desconhecido. Não afeta a completude, conferida por `total` e página vazia |
-| P-5 | Campos das faturas | chave `invoices`, campo `occurrence` (observados no sandbox, 2026-12-05) | sem schema na doc; falta confirmar em produção |
+| P-5 | Campos das faturas | chave `invoices`, campo `occurrence` (observados no sandbox, 2026-12-05) | sem schema na doc; falta confirmar em produção e se o valor é `amount.value` |
 | P-6 | Busca por assinante | header `q` (documentado); o app também tenta `?q=` | qual funciona; `reference_id` como query |
 | P-7 | `PUT /customers/{id}/billing_info` | corpo é o array | o OpenAPI mostra um wrapper `RAW_BODY` |
 | P-8 | `/public-keys` | `GET` lê (observado: `public_key`, `links`), `PUT` cria | se o `PUT` rotaciona a chave |

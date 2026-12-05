@@ -24,6 +24,14 @@
 
 **Como verificar**: revisão do PR confere cada comportamento contra a página citada ou o registro em `docs/PENDENCIAS-PAGBANK.md`.
 
+### Tire o caminho de cada campo do schema daquele objeto
+
+**Por quê**: o pagamento da fatura não tem `amount` no topo, como fatura e estorno: o valor vem em `invoice.amount.value`. Presumir a mesma forma faria o valor chegar `nil`.
+
+**Como aplicar**: antes de criar um leitor, abra a página que devolve o objeto; sem schema, marque `[ASSUMPTION]`.
+
+**Como verificar**: `spec/pagbank_sdk/record_spec.rb`.
+
 ### Marque toda suposição como ASSUMPTION
 
 **Por quê**: ambiguidade resolvida em silêncio vira bug que ninguém sabe que escolheu.
