@@ -2,7 +2,7 @@
 
 require 'json'
 
-# Agent configuration rules from the repo-ai-assistance spec.
+# Agent configuration rules.
 RSpec.describe 'AI assistance configuration' do
   let(:settings) { JSON.parse(File.read(RepoRoot.join('.claude/settings.json'))) }
   let(:permissions) { settings.fetch('permissions') }
@@ -13,10 +13,22 @@ RSpec.describe 'AI assistance configuration' do
       'Bash(git push origin main:*)', 'Bash(git push --force:*)',
       'Bash(git reset --hard:*)', 'Bash(rm -rf:*)', 'Bash(*--no-verify*)',
       'Bash(curl:*)', 'Bash(wget:*)', 'Read(./.env)', 'Read(./.env.*)',
-      'Read(./**/*.pem)', 'Read(./**/*.key)', 'Read(./**/credentials*)'
+      'Read(./**/*.pem)', 'Read(./**/*.key)', 'Read(./**/credentials*)',
+      'Bash(git push origin HEAD:main:*)', 'Bash(git commit -n:*)',
+      'Bash(git config *core.hooksPath *)', 'Bash(*gem push*)',
+      'Edit(./.githooks/**)', 'Write(./.githooks/**)',
+      'Edit(./.claude/settings.json)', 'Write(./.claude/settings.json)'
     ]
 
     expect(permissions.fetch('deny')).to include(*required)
+  end
+
+  it 'does not allow running arbitrary commands through bundle or just' do
+    expect(permissions.fetch('allow')).not_to include('Bash(bundle:*)', 'Bash(just:*)')
+  end
+
+  it 'ignores key and credential files' do
+    expect(gitignore).to include('*.pem', '*.key', 'credentials*')
   end
 
   it 'does not allow broad git or home directory access' do

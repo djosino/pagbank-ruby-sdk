@@ -2,7 +2,7 @@
 
 require 'yaml'
 
-# Workflow rules from the repo-quality-gates spec, enforced as code. Each rule
+# Workflow rules. Each rule
 # returns violation messages so the same checks run on real workflows and on the
 # deliberately broken ones in spec/fixtures/workflows_invalid.
 module WorkflowRules

@@ -31,3 +31,4 @@ Estado: **observado** (visto no sandbox ou produção pelo app consumidor) ou **
 | P-12 | Estorno | envia `amount` com o valor total | a doc diz que `amount` pode ser omitido, o schema exige `value`; 200 ou 201 |
 | P-13 | Eventos de cobrança recorrente | `subscription.activated` / `.recurrence` | forma do payload quando a cobrança é negada |
 | P-14 | Conta PF | não suportada | a doc diz que a API é só para PJ (401/403) |
+| P-15 | Paginação de pagamentos da fatura (**bloqueia a 0.1.0**) | mesmas regras das demais listagens | se aceita `offset`/`limit` e se envia `result_set.total` |

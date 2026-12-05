@@ -4,11 +4,13 @@
 # Bundler. bigdecimal, logger and base64 are bundled gems on current Ruby versions.
 RSpec.describe 'lib requires' do
   # rubocop:disable-next RSpec/LeakyLocalVariable -- read at load time to define examples
-  default_gems = %w[date digest json net/http openssl securerandom time timeout uri]
+  default_gems = %w[
+    date digest digest/sha1 json net/http openssl securerandom time timeout uri
+  ]
 
   Dir[RepoRoot.join('lib/**/*.rb')].each do |path|
     it "#{path.delete_prefix("#{RepoRoot::PATH}/")} requires only default gems" do
-      requires = File.read(path).scan(/^\s*require '([^']+)'/).flatten
+      requires = File.read(path).scan(/^\s*require[ (]\s*['"]([^'"]+)['"]/).flatten
 
       external = requires.grep_v(%r{\Apagbank_sdk(/|\z)})
       expect(external - default_gems).to be_empty

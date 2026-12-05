@@ -1,11 +1,27 @@
 # frozen_string_literal: true
 
 require 'json'
+require 'ripper'
 
-# What can be enforced of the learning loop (docs/rules/learning.md, code-comments.md).
+# What can be enforced of the learning loop (docs/rules/learning.md, code-comments.md,
+# docs-sync.md).
+module LearningRules
+  HISTORY = /code[- ]review|correct-course|\bstory[ -]?\d/i
+
+  module_function
+
+  def history_comments(path)
+    Ripper.lex(File.read(path))
+          .select { |(_, type, value)| type == :on_comment && value.match?(HISTORY) }
+          .map { |((line, _), _, _)| "#{File.basename(path)}:#{line}" }
+  end
+
+  def cited_specs(path)
+    File.read(path).scan(%r{`(spec/[^`\s*<>{}]+\.rb)`}).flatten.uniq
+  end
+end
+
 RSpec.describe 'Learning loop conventions' do
-  # rubocop:disable-next RSpec/LeakyLocalVariable -- read at load time to define examples
-  history = /^\s*#.*(code-review|correct-course|\bStory \d)/i
   let(:agents) { File.read(RepoRoot.join('AGENTS.md')) }
 
   # rubocop:disable RSpec/LeakyLocalVariable -- read at load time to define examples
@@ -15,14 +31,35 @@ RSpec.describe 'Learning loop conventions' do
     it "lists #{name} in the AGENTS.md index" do
       expect(agents).to include("| [`docs/rules/#{name}`](docs/rules/#{name}) |")
     end
+
+    it "#{name} cites only specs that exist" do
+      missing = LearningRules.cited_specs(path)
+                             .reject { |spec| File.exist?(RepoRoot.join(spec)) }
+
+      expect(missing).to be_empty
+    end
+  end
+
+  Dir[RepoRoot.join('{lib,bin}/**/*')].select { |path| File.file?(path) }.each do |path|
+    it "#{path.delete_prefix("#{RepoRoot::PATH}/")} has no history in comments" do
+      expect(LearningRules.history_comments(path)).to be_empty
+    end
+  end
+
+  Dir[RepoRoot.join('lib/**/*.rb')].each do |path|
+    relative = path.delete_prefix("#{RepoRoot::PATH}/")
+
+    it "maps #{relative} in AGENTS.md" do
+      expect(agents).to include("`#{relative}`")
+    end
   end
 
   # rubocop:enable RSpec/LeakyLocalVariable
 
-  Dir[RepoRoot.join('lib/**/*.rb')].each do |path|
-    it "#{path.delete_prefix("#{RepoRoot::PATH}/")} has no history in comments" do
-      expect(File.readlines(path).grep(history)).to be_empty
-    end
+  it 'flags history in a trailing comment' do
+    path = RepoRoot.fixture('learning_invalid/history.rb')
+
+    expect(LearningRules.history_comments(path)).to eq(['history.rb:3'])
   end
 
   it 'keeps the end of implementation checklist' do

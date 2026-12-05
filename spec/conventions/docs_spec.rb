@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Documentation rules from the repo-structure and repo-ai-assistance specs.
+# Documentation rules.
 # Rules return violation messages so they run on real docs and on the broken
 # ones in spec/fixtures/docs_invalid.
 module DocsRules
@@ -56,7 +56,7 @@ module DocsRules
 
     sections.flat_map do |section|
       title = section.lines.first.strip
-      RULE_PARTS.reject { |part| section.include?(part) }
+      RULE_PARTS.reject { |part| section.match?(/^(- )?\*\*#{part}\*\*:/) }
                 .map { |part| "#{File.basename(path)}: rule '#{title}' missing #{part}" }
     end
   end

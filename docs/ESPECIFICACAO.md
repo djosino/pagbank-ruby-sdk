@@ -25,8 +25,8 @@ suspender/ativar assinatura, APIs de Pedidos e Checkout.
 ## 2. Requisitos
 
 - Ruby >= 3.3; CI em 3.3, 3.4 e estável (inclui 4.0).
-- Zero dependência de runtime. Permitido: `net/http`, `json`, `openssl`, `digest`,
-  `securerandom`, `time`, `uri`. Base64 com `pack('m0')` / `unpack1('m0')` (`base64` é gem).
+- Zero dependência de runtime. `require` permitido: `date`, `digest`, `digest/sha1`, `json`,
+  `net/http`, `openssl`, `securerandom`, `time`, `timeout`, `uri` (`Set` não precisa). Base64 com `pack('m0')` / `unpack1('m0')` (`base64` é gem).
 - UUID v5 implementado com `Digest::SHA1` (`Digest::UUID` é do ActiveSupport).
 - Sem estado global; um cliente por ambiente; seguro para uso concorrente (uma conexão por
   requisição ou protegida).
@@ -51,6 +51,8 @@ client = PagBankSDK::Client.new(
 - Sandbox: `https://sandbox.api.assinaturas.pagseguro.com`. Produção
   `:production` só existe depois de confirmada a URL (P-1); até lá exige `base_url`.
 - `base_url` precisa ser `https`.
+- As duas regras (um de `environment`/`base_url`, sem padrão; só `https`) valem também para
+  `Connect.new` e `Webhook.fetch_public_key`.
 - `#inspect` não mostra o token.
 
 ## 4. Transporte
@@ -62,7 +64,8 @@ client = PagBankSDK::Client.new(
 - Timeout e erro de conexão viram `NetworkError`.
 - Todo 2xx é sucesso (`criar-assinatura` documenta 200; não exigir 201).
 - `InvalidResponse` por corpo ilegível ou sem o campo esperado vale **só** para criações
-  (`plans`, `customers`, `subscriptions`: exigem `id`), leituras e o Connect.
+  (`plans`, `customers`, `subscriptions`: exigem `id`; `public_keys.create`: exige
+  `public_key`), leituras e o Connect.
 - `subscriptions.cancel`, `payments.refund` e `customers.update_billing_info`: **qualquer
   2xx é sucesso**, inclusive corpo vazio, `{}` ou ilegível (o retorno traz o que houver).
   A operação já aconteceu no PagBank; levantar faria o consumidor registrar o contrário.
@@ -76,17 +79,20 @@ client = PagBankSDK::Client.new(
 | `POST /customers` | `customers.create(payload)` | sim | `billing_info[].card.encrypted`; com `encrypted`, nenhum outro dado de cartão além do `security_code` (P-7) |
 | `PUT /customers/{id}/billing_info` | `customers.update_billing_info(id, items)` | sim | corpo é o **array** |
 | `GET /customers` | `customers.each` / `.all` | não | `offset`, `limit`; chave `customers`, `result_set.total` (P-3) |
-| `GET /customers` com `q` | `customers.search(term, via: :header, offset: nil, limit: nil)` | não | uma página; `via: :header` (documentado) ou `:query` (o consumidor observado tenta primeiro a query) (P-6) |
+| `GET /customers` com `q` | `customers.search(term, via: :header, offset: nil, limit: nil)` | não | uma página, `SearchResult(items, total)`; `via: :header` (documentado) ou `:query` (o consumidor observado tenta primeiro a query) (P-6) |
 | `POST /subscriptions` | `subscriptions.create(payload)` | sim | `reference_id` (máx. 65), `plan.id`, `customer.id`, `payment_method[]` |
 | `GET /subscriptions` | `subscriptions.each` / `.all` | não | chave `subscriptions`; paginação não documentada (P-4) |
 | `PUT /subscriptions/{id}/cancel` | `subscriptions.cancel(id)` | sim (máx. 64) | sem corpo; irreversível |
 | `GET /subscriptions/{id}/invoices` | `subscriptions.invoices(id)` | não | `offset`, `limit` (padrão 100); lista inteira pela §7; chave `invoices` (P-5) |
-| `GET /invoices/{id}/payments` | `invoices.payments(id)` | não | lista inteira pela §7 (uma requisição); chave `payments`, `result_set.total` |
+| `GET /invoices/{id}/payments` | `invoices.payments(id)` | não | lista inteira pela §7; chave `payments`, `result_set.total` (P-15) |
 | `POST /payments/{id}/refunds` | `payments.refund(id, payload)` | sim | `amount {value, currency}`; só estorno total |
 | `GET /public-keys` | `public_keys.fetch` | não | retorna a String `public_key` ou levanta (P-8) |
 | `PUT /public-keys` | `public_keys.create` | não | cria; retorna a String `public_key`. O consumidor decide quando chamar |
 
 Regras comuns:
+
+- `customers.search` devolve uma página: **não prova ausência**. Antes de criar assinante, o
+  consumidor varre `customers.all`. A gem não confere `tax_id`; quem compara é o consumidor.
 
 - Payload é um `Hash` com os **nomes da API**, enviado como veio. A gem não renomeia campos.
 - Ids em caminho são codificados; id vazio levanta `ArgumentError` antes da requisição.
@@ -122,17 +128,20 @@ Vale para **toda** listagem: `customers`, `subscriptions`, `subscriptions.invoic
 `invoices.payments`. `all` (e os métodos que retornam Array) devolve a lista **inteira** ou
 levanta `IncompleteListing`; `each` é um Enumerator que levanta no mesmo ponto.
 
-1. `limit=100`, `offset` avança pela quantidade de itens do passo (0, 100, 200).
-2. Com `result_set.total`: encerrar quando o total for atingido; página vazia antes disso
-   levanta.
-3. Sem total: encerrar **só** com página vazia. Página curta não encerra (o servidor pode
+1. `limit=100`; o `offset` seguinte é o anterior **mais a quantidade de itens recebidos**
+   (nunca um passo fixo).
+2. Itens são deduplicados por `id`.
+3. Com `result_set.total`: encerrar quando a quantidade de ids únicos atingir o total;
+   página vazia antes disso levanta.
+4. Sem total: encerrar **só** com página vazia. Página curta não encerra (o servidor pode
    limitar `limit` abaixo de 100).
-4. Página cujo primeiro `id` já foi visto: offset ignorado, levanta.
-5. Mais de 500 páginas: levanta.
-6. Chave da lista ausente ou que não é array: levanta.
-7. HTTP não 2xx ou erro de rede em qualquer página: levanta o erro, sem lista parcial.
-8. `invoices.payments` não tem paginação documentada: uma requisição, sem `offset`/`limit`;
-   total maior que o recebido levanta.
+5. Página cujo primeiro `id` já foi visto: offset ignorado, levanta.
+6. Mais de 500 páginas: levanta.
+7. Chave da lista ausente ou que não é array: levanta.
+8. HTTP não 2xx ou erro de rede em qualquer página: levanta o erro, sem lista parcial.
+
+`invoices.payments` segue as mesmas regras, apesar de a doc não descrever paginação nela:
+se o servidor ignorar o `offset` e não enviar total, levanta em vez de adivinhar (P-15).
 
 **Bloqueante para a 0.1.0:** a doc de assinantes e de faturas também permite ler `offset`
 como número da página. Nesse caso, sem `total`, a lista sairia parcial em silêncio.
@@ -173,6 +182,9 @@ Status ficam como a String da API (constantes em `PagBankSDK::Status`). Assinatu
 ou `[`, sem repetição: `phones[0].number` vira `phones`).
 A mensagem nunca inclui token nem dado pessoal. 3xx e 4xx fora da tabela levantam `Error`.
 
+`Error#body` não JSON (proxy, HTML) vira `"[não JSON: N bytes]"`, e no `/oauth2/token` é
+sempre `nil`. A máscara de `description` da §9 vale também em `Error#errors` e na mensagem.
+
 Depois de `NetworkError` ou `ServerError` numa escrita, o resultado é **desconhecido**:
 documentar no README.
 
@@ -181,7 +193,7 @@ documentar no README.
 `on_request.call(entry)` uma vez por requisição HTTP, inclusive em falha:
 
 ```ruby
-{ service:, method:, endpoint:, request_payload:, response_status:, response_body:,
+{ service:, method:, endpoint:, path:, request_payload:, response_status:, response_body:,
   error_message:, idempotency_key:, context: }
 ```
 
@@ -190,11 +202,13 @@ documentar no README.
   próprias colunas e decide o que grava (o app atual não registra os `GET`).
 - Casamento de chave **parcial** e sem caixa para `encrypted`, `security_code`, `token`,
   `secret`, `password`, `challenge`, `cvv`, `cvc`, `card_number`, `cpf`, `tax_id`, `email`;
-  exato para os demais (`name`, `number`, ...).
+  `passw`, `_key`, `crypt`, `salt`, `certificate`, `otp`, `ssn`; exato para os demais
+  (`name`, `number`, ...).
 - Máscara mais ampla que a do log atual do app (nome, telefone, nascimento, endereço):
   mudança intencional, a registrar na adoção.
 - Dados **já filtrados**, em cópia; exceção do gancho vira `logger.warn`, nunca sobe.
-- `endpoint` sem query string; termo de busca nunca é registrado.
+- `endpoint` e `path` nunca levam query string; o termo de busca nunca é registrado, nem em
+  `error_message` (mensagens de rede são montadas sem a URL completa).
 - Mascarar em qualquer profundidade, no pedido e na resposta: `encrypted`,
   `security_code`, `number` (dentro de `card`), `cvv`, `cvc`, `token`, `first_digits`,
   `last_digits`, `exp_month`, `exp_year`, `holder`, `access_token`, `challenge`,
@@ -221,6 +235,8 @@ event.initial_payment_approved?
 - `initial_payment_approved?`: `event == "subscription.initial"`,
   `resource.status == "ACTIVE"` e algum `resource.current_invoice.payments[].status ==
   "APPROVED"`.
+- `Event#inspect` mostra só `event`, `env` e `resource_id`: o `resource` tem dado pessoal e
+  de cartão.
 - Payload malformado devolve `nil` nos campos; JSON inválido levanta `InvalidResponse`.
 - Constantes em `PagBankSDK::Webhook::Events`: `plan.{created,updated,activated,inactivated}`,
   `coupon.{created,activated,inactivated}`, `customer.{created,updated,billing_info.updated}`,
@@ -231,7 +247,7 @@ event.initial_payment_approved?
 
 ```ruby
 PagBankSDK::Webhook.valid_signature?(raw_body, header, public_key) # => true/false
-PagBankSDK::Webhook.fetch_public_key(token:, environment: :sandbox, base_url: nil) # (P-10)
+PagBankSDK::Webhook.fetch_public_key(token:, environment: nil, base_url: nil) # (P-10)
 ```
 
 - ECDSA com SHA-256 sobre o corpo **cru**, antes de qualquer parse.
@@ -248,7 +264,7 @@ PagBankSDK::Webhook.fetch_public_key(token:, environment: :sandbox, base_url: ni
 ```ruby
 PagBankSDK::Connect.public_key_for(private_key_pem)      # PEM público derivado
 PagBankSDK::Connect.decrypt(encrypted_base64, private_key)
-connect = PagBankSDK::Connect.new(token:, environment:, private_key:,
+connect = PagBankSDK::Connect.new(token:, private_key:, environment: nil,
                                   client_id: nil, client_secret: nil, base_url: nil,
                                   open_timeout: 5, read_timeout: 10, write_timeout: 10,
                                   logger: nil, on_request: nil)
@@ -269,7 +285,7 @@ connect.challenge(context: {})   # => Data(:access_token, :challenge) já decifr
 - `PagBankSDK::Card.security_code(raw)`: só dígitos, zeros à esquerda até 3; Amex mantém 4.
   Resultado é String (nunca `to_i`). Vazio ou sem dígito levanta `PagBankSDK::InvalidInput`.
   **Muda o comportamento:** o app só testa se o campo está em branco, então `"abc"` hoje vai
-  como `000` e o PagBank recusa com mensagem. Na adoção (#180) o app precisa tratar o erro.
+  como `000` e o PagBank recusa com mensagem. Na adoção pelo checkout o app precisa tratar o erro.
 
 ## 13. Critérios de aceite da 0.1.0
 
@@ -281,4 +297,7 @@ connect.challenge(context: {})   # => Data(:access_token, :challenge) já decifr
 - [ ] Assinatura de webhook testada com par EC gerado na spec.
 - [ ] Connect testado com par RSA gerado na spec.
 - [ ] Cobertura mínima 95% linhas / 85% ramos; `just ci` verde em 3.3, 3.4 e estável.
-- [ ] Pendências P-1 a P-12 testadas no sandbox ou documentadas no README.
+- [ ] **Obrigatório:** P-3 e P-15 testadas no sandbox, com o resultado na especificação, e a
+  marca de bloqueio removida de `PENDENCIAS-PAGBANK.md` (o `release.yml` recusa enquanto
+  existir).
+- [ ] Demais pendências (P-1 a P-14) testadas ou documentadas no README.

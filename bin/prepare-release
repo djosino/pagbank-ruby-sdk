@@ -18,6 +18,8 @@ changelog_path = File.join(root, 'CHANGELOG.md')
 current = File.read(revision_path).strip
 abort "REVISION is not X.Y.Z: #{current}" unless current.match?(/\A\d+\.\d+\.\d+\z/)
 
+abort 'the first release must be minor (0.1.0)' if current == '0.0.0' && bump != 'minor'
+
 parts = current.split('.').map(&:to_i)
 parts[index] += 1
 parts.fill(0, index + 1)
@@ -27,7 +29,7 @@ changelog = File.read(changelog_path, encoding: 'UTF-8')
 _, found, after = changelog.partition(UNRELEASED)
 abort 'CHANGELOG has no "## [Unreleased]" section' if found.empty?
 notes = after[/\A(.*?)(?=^## \[|\z)/m, 1]
-abort 'nothing to release: [Unreleased] is empty' if notes.strip.empty?
+abort 'nothing to release: [Unreleased] is empty' unless notes.match?(/^\s*- \S/)
 
 duplicated = changelog.include?("## [#{version}]")
 abort "CHANGELOG already has a section for #{version}" if duplicated

@@ -1,12 +1,10 @@
 {
   "permissions": {
     "allow": [
-      "Bash(bundle:*)",
       "Bash(bundle exec rspec:*)",
       "Bash(bundle exec rubocop:*)",
       "Bash(rspec:*)",
       "Bash(rubocop:*)",
-      "Bash(just:*)",
       "Bash(gem build:*)",
       "Bash(git status:*)",
       "Bash(git diff:*)",
@@ -17,7 +15,16 @@
       "Bash(git commit:*)",
       "Read(./**)",
       "Edit(./**)",
-      "Write(./**)"
+      "Write(./**)",
+      "Bash(bundle install)",
+      "Bash(bundle exec bundler-audit:*)",
+      "Bash(just test)",
+      "Bash(just format)",
+      "Bash(just format-check)",
+      "Bash(just audit)",
+      "Bash(just build)",
+      "Bash(just ci)",
+      "Bash(just)"
     ],
     "deny": [
       "Bash(git push origin main:*)",
@@ -39,7 +46,12 @@
       "Read(./**/credentials*)",
       "Bash(git config *core.hooksPath *)",
       "Bash(git config *--unset*core.hooksPath*)",
-      "Bash(git -c *hooksPath*)"
+      "Bash(git -c *hooksPath*)",
+      "Bash(*gem push*)",
+      "Edit(./.githooks/**)",
+      "Write(./.githooks/**)",
+      "Edit(./.claude/settings.json)",
+      "Write(./.claude/settings.json)"
     ]
   }
 }
