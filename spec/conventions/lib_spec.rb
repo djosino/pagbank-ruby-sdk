@@ -2,11 +2,11 @@
 
 require 'ripper'
 
-# Debug-output rule from the repo-quality-gates spec: lib/ never prints.
+# Debug-output rule: lib/ never prints.
 # Ripper keeps comments and strings out of the match.
 module LibRules
-  PRINTERS = %w[puts p pp print].freeze
-  STATEMENT_BREAKERS = %i[on_semicolon on_nl on_ignored_nl on_comment].freeze
+  PRINTERS = %w[puts p pp print warn].freeze
+  STREAMS = %w[$stdout $stderr STDOUT STDERR Kernel].freeze
 
   module_function
 
@@ -15,17 +15,20 @@ module LibRules
 
     tokens.each_with_index.filter_map do |((line, _), type, value), index|
       next unless type == :on_ident && PRINTERS.include?(value)
-      next unless statement_start?(tokens, index)
+      next unless printing?(tokens, index)
 
       "#{File.basename(path)}:#{line}: debug output `#{value}`"
     end
   end
 
-  def statement_start?(tokens, index)
+  # A bare call prints; `logger.warn` does not, `$stdout.puts` does.
+  def printing?(tokens, index)
     return true if index.zero?
 
-    previous_type = tokens[index - 1][1]
-    STATEMENT_BREAKERS.include?(previous_type)
+    _, type, value = tokens[index - 1]
+    return STREAMS.include?(tokens[index - 2][2]) if ['.', '&.', '::'].include?(value)
+
+    type != :on_symbeg && value != 'def'
   end
 end
 
