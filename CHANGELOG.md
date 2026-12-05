@@ -17,3 +17,6 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões em
   constantes em `PagBankSDK::Status` e `PagBankSDK::Card.security_code`.
 - `PagBankSDK::Webhook`: `parse` do evento, constantes em `Events`, `valid_signature?` do
   `x-payload-signature` e `fetch_public_key`.
+- `PagBankSDK::Connect`: `#challenge` (token e challenge já decifrado, sem cache),
+  `.decrypt` (RSA-OAEP SHA-256) e `.public_key_for`. `X_CLIENT_SECRET` ecoado pela API é
+  mascarado.

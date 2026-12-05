@@ -29,7 +29,8 @@ A interface e o comportamento esperados estão na
 ## Cliente
 
 Já existem o cliente, o transporte, os erros, o filtro, a chave de idempotência, os objetos
-de leitura, os status, a normalização do CVV e o webhook; os endpoints ainda não.
+de leitura, os status, a normalização do CVV, o webhook e o Connect; os endpoints de
+recorrência ainda não.
 
 ```ruby
 client = PagBankSDK::Client.new(
@@ -70,6 +71,24 @@ end
 A assinatura segue a documentação e ainda não foi observada em Assinaturas (P-10); o
 caminho do pagamento usado por `initial_payment_approved?` também falta confirmar (P-16).
 `event.resource` tem dado pessoal e de cartão: não registre sem filtrar.
+
+## Connect
+
+```ruby
+private_key = ENV.fetch('PAGBANK_PRIVATE_KEY') # PEM RSA sem senha, 2048 bits ou mais
+PagBankSDK::Connect.public_key_for(private_key) # PEM público a publicar
+
+connect = PagBankSDK::Connect.new(
+  token: ENV.fetch('PAGBANK_TOKEN'), private_key:, environment: :sandbox,
+  client_id: nil, client_secret: nil, # enviados só quando informados
+)
+result = connect.challenge # => access_token e challenge decifrado
+```
+
+O token dura pouco (o guia diz 30 segundos): use logo, a gem não faz cache. Guardar a chave
+privada e expor a rota da chave pública são responsabilidade da aplicação
+([guia](https://developer.pagbank.com.br/docs/connect-challenge)). O uso do resultado na
+chamada seguinte ainda não foi confirmado ([pendência P-11](docs/PENDENCIAS-PAGBANK.md)).
 
 ## Requisitos
 

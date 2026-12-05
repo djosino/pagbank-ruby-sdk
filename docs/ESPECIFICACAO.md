@@ -300,6 +300,8 @@ connect.challenge(context: {})   # => Data(:access_token, :challenge) já decifr
   `key.decrypt(bytes, 'rsa_padding_mode' => 'oaep', 'rsa_oaep_md' => 'sha256', 'rsa_mgf1_md' => 'sha256')`.
 - O token vale 30 s: a gem não faz cache. `#inspect` do resultado não mostra os valores.
 - Erro de decifração vira `PagBankSDK::Error` sem o conteúdo.
+- `private_key` é um PEM sem senha ou `OpenSSL::PKey::RSA`; outra coisa é `ArgumentError`.
+- Resposta sem `access_token` ou `challenge` é `InvalidResponse`, sem o corpo.
 
 ## 12. Utilitários
 

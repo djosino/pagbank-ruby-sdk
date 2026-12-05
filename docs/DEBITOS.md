@@ -12,3 +12,4 @@ O que falta e o efeito hoje. Pago o débito, a linha sai no mesmo PR.
 | TODO: `fetch_public_key` não confere se `public_key` é String | resposta fora do formato volta como veio e toda assinatura é recusada sem erro | `lib/pagbank_sdk/webhook/public_key.rb` |
 | TODO: `valid_signature?` aceita chave EC privada como `public_key` | erro de configuração passa despercebido | `lib/pagbank_sdk/webhook/signature.rb` |
 | TODO: README não orienta guardar a chave nem tratar assinatura inválida | quem copia o exemplo busca a chave a cada notificação | W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
+| TODO: validar o Connect challenge no sandbox (P-11) | Bearer em `/oauth2/token`, campos da resposta, uso na chamada seguinte, validade e host de produção não observados | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |

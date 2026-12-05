@@ -8,12 +8,13 @@ Consultadas em 2026-12-05. Índice completo: <https://developer.pagbank.com.br/l
 - [Assinaturas](https://developer.pagbank.com.br/docs/assinaturas) · [Planos](https://developer.pagbank.com.br/docs/planos) · [Assinantes](https://developer.pagbank.com.br/docs/assinantes)
 - [Chaves públicas e de idempotência](https://developer.pagbank.com.br/docs/chaves-publicas-e-de-idempotencia)
 - [Connect challenge](https://developer.pagbank.com.br/docs/connect-challenge)
-- [Ambientes disponíveis](https://developer.pagbank.com.br/docs/ambientes-disponiveis) (não lida)
+- [Ambientes disponíveis](https://developer.pagbank.com.br/docs/ambientes-disponiveis)
 
 ## Referência da API
 
 | Assunto | Página |
 |---|---|
+| Access token (Connect) | [obter-access-token](https://developer.pagbank.com.br/reference/obter-access-token) |
 | Criar chave pública | [criar-chave-publica-pagamento-recorrente](https://developer.pagbank.com.br/reference/criar-chave-publica-pagamento-recorrente) |
 | Consultar chave pública | [consultar-chave-publica-pagamento-recorrente](https://developer.pagbank.com.br/reference/consultar-chave-publica-pagamento-recorrente) |
 | Criar plano | [criar-plano](https://developer.pagbank.com.br/reference/criar-plano) |
