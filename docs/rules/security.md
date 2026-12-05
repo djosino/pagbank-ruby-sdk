@@ -31,3 +31,11 @@
 **Como aplicar**: o gancho `on_request` e as exceções só recebem dados já filtrados (`docs/ESPECIFICACAO.md` §9). Na dúvida, filtre.
 
 **Como verificar**: spec do filtro com cada campo, inclusive aninhado.
+
+### Não exponha detalhes do app consumidor
+
+**Por quê**: o repositório será público; a primeira versão da especificação trazia o namespace real de idempotência, o nome do repositório privado e caminhos locais.
+
+**Como aplicar**: vetores e exemplos com valores fictícios; nada de nomes de repositório privado, caminhos de máquina ou ids reais.
+
+**Como verificar**: antes do PR, `grep -rnE '/home/|~/workspace' --exclude-dir=.git .` não acha nada fora desta rule; revisão procura nomes do consumidor.

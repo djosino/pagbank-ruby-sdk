@@ -36,7 +36,10 @@
       "Read(./.env.*)",
       "Read(./**/*.pem)",
       "Read(./**/*.key)",
-      "Read(./**/credentials*)"
+      "Read(./**/credentials*)",
+      "Bash(git config *core.hooksPath *)",
+      "Bash(git config *--unset*core.hooksPath*)",
+      "Bash(git -c *hooksPath*)"
     ]
   }
 }

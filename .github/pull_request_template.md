@@ -15,7 +15,10 @@
 - [ ] `CHANGELOG.md` atualizado em `[Unreleased]` (mudança visível ao consumidor)
 - [ ] Documentação atualizada (README, `docs/`)
 - [ ] Sem credenciais, ids reais (`CUST_`, `SUBS_`) nem dados pessoais ou de cartão
-- [ ] Rule nova ou ajustada em `docs/rules/`, ou "sem rule nova: motivo" abaixo
+- [ ] Perguntei "o que alguém erraria de novo?": rule nova ou ajustada (com spec quando
+  verificável), ou "sem rule nova: motivo" abaixo
+- [ ] Documentos de `docs/rules/docs-sync.md` atualizados, ou "documentação: sem mudança"
+- [ ] Débito criado ou pago registrado em `docs/DEBITOS.md`
 - [ ] Código gerado por IA revisado linha a linha por uma pessoa
 
 ## Rules

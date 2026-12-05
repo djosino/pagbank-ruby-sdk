@@ -9,7 +9,8 @@ Este arquivo é a fonte única das instruções para agentes de IA. O `CLAUDE.md
 ## Antes de escrever código
 
 1. Leia `docs/ESPECIFICACAO.md` (interface e comportamento) e `docs/WORKFLOWS.md` (a ordem).
-2. Leia as rules abaixo e `docs/PENDENCIAS-PAGBANK.md`.
+2. Leia as rules da área, `docs/PENDENCIAS-PAGBANK.md` e `docs/DEBITOS.md`. Rules são
+   vinculantes: se uma conflitar com o pedido, pare e pergunte.
 
 ## Comandos
 
@@ -61,9 +62,40 @@ Cada arquivo novo em `lib/` acrescenta sua linha neste mapa.
 | [`docs/rules/git.md`](docs/rules/git.md) | PR, branches e commits |
 | [`docs/rules/release.md`](docs/rules/release.md) | versão, changelog, tag |
 | [`docs/rules/ai-usage.md`](docs/rules/ai-usage.md) | uso seguro de agentes de IA |
+| [`docs/rules/learning.md`](docs/rules/learning.md) | não repetir erros: rule, spec e índice |
+| [`docs/rules/docs-sync.md`](docs/rules/docs-sync.md) | o que atualizar a cada mudança |
+| [`docs/rules/code-comments.md`](docs/rules/code-comments.md) | comentário com o porquê vigente e débito inline |
 
-Toda implementação termina com a pergunta "há rule nova ou desatualizada?". Sem rule,
-escreva "sem rule nova: motivo" na descrição do PR.
+## Ao final de cada implementação (obrigatório)
+
+Toda feature, fix, change OpenSpec ou workflow termina com:
+
+1. **Perguntar:** "o que, nesta implementação, alguém (humano ou agente) erraria de novo se
+   não estivesse escrito?". Vale padrão novo, armadilha, bug cuja causa pode voltar,
+   divergência da fonte (documentação oficial ou o observado) ou decisão de convenção.
+2. **Criar ou atualizar** a rule em `docs/rules/`. Área que já tem arquivo é atualizada, não
+   duplicada. Rule que ficou errada é corrigida ou removida.
+3. **Transformar em spec** o que for verificável (de preferência em `spec/conventions/`).
+4. **Registrar no índice** abaixo quando o arquivo for novo.
+5. **Sincronizar a documentação** conforme [`docs/rules/docs-sync.md`](docs/rules/docs-sync.md).
+6. **Registrar o débito** criado ou pago em [`docs/DEBITOS.md`](docs/DEBITOS.md).
+7. Sem rule nova, dizer no PR: "sem rule nova: motivo". Não pular em silêncio.
+
+O mesmo vale fora do fim da tarefa: correção do dono, achado de revisão, bug ou CI quebrado
+viram rule (e spec) no mesmo PR da correção. Detalhes em
+[`docs/rules/learning.md`](docs/rules/learning.md).
+
+## Formato de uma rule
+
+```markdown
+### <Regra no imperativo, uma linha>
+
+**Por quê**: o incidente, bug ou decisão que a originou.
+
+**Como aplicar**: onde vale e o padrão concreto.
+
+**Como verificar**: spec, grep ou checagem que denuncia a violação.
+```
 
 ## Limites do agente
 

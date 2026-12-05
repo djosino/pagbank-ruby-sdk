@@ -7,3 +7,5 @@
 - [Referências do PagBank](REFERENCIAS.md)
 - [Pendências e divergências](PENDENCIAS-PAGBANK.md)
 - [Configuração do GitHub](CONFIGURACAO-GITHUB.md)
+- [Débitos conhecidos](DEBITOS.md)
+- [Rules](rules/learning.md)
