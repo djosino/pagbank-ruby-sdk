@@ -93,8 +93,8 @@ module PagBankSDK
       terms = [query, headers].flat_map { |hash| hash.transform_keys(&:to_s)['q'] }
       # Such as X_CLIENT_SECRET: the API may echo it in an error.
       private_headers = headers.select { |name, _| Filter.sensitive_key?(name) }.values
-      secrets = [@configuration.token, *terms.compact, *private_headers]
-      Filter.new(secrets:, request: sent)
+      secrets = [@configuration.token, *private_headers]
+      Filter.new(secrets:, terms: terms.compact, request: sent)
     end
 
     def url(path, query)

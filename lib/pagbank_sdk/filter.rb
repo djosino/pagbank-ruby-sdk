@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'uri'
+
 module PagBankSDK
   # Masks card and personal data (docs/ESPECIFICACAO.md §9) in copies of what was sent
   # and received. When in doubt it masks.
@@ -16,7 +18,8 @@ module PagBankSDK
     EMAIL = /[^\s@<>"',;:()]+@[^\s@<>"',;:()]+/
     # 11 or more digits, even split by spaces or punctuation (CPF, card number).
     LONG_NUMBER = %r{\d(?:[ ./-]*\d){10,}}
-    # Shorter values would blank unrelated text. The CVV is the exception below.
+    # Shorter values would blank unrelated text. The CVV and the search term are the
+    # exceptions below.
     MINIMUM_SECRET = 4
     # Erased whatever their length.
     CVV_KEYS = %w[security_code cvv cvc].freeze
@@ -27,14 +30,13 @@ module PagBankSDK
     end
 
     # `secrets` are literal values that must not survive even if the API echoes them
-    # under another key: the token, the search term and the sensitive request fields.
-    def initialize(secrets: [], request: nil)
+    # under another key: the token and the sensitive request fields. `terms` are search
+    # terms, erased whatever their length and case.
+    def initialize(secrets: [], terms: [], request: nil)
       found = secrets + sensitive_values(request)
       @secrets = found.map(&:to_s).select { |value| value.length >= MINIMUM_SECRET }
                       .uniq.sort_by { |value| -value.length }
-      @cvvs = cvv_values(request).uniq
-      # Not inside a longer number, so that amounts and ids survive.
-      @cvv_patterns = @cvvs.map { |cvv| /(?<!\d)#{Regexp.escape(cvv)}(?!\d)/ }
+      prepare_patterns(cvv_values(request).uniq, terms.map(&:to_s).reject(&:empty?))
     end
 
     # Returns a deep copy of parsed JSON.
@@ -61,6 +63,15 @@ module PagBankSDK
 
     private
 
+    # Terms come after the other secrets, so that they never split one of those.
+    def prepare_patterns(cvvs, terms)
+      # Compared with JSON numbers, which may have lost leading zeros.
+      @numbers = (cvvs + terms).filter_map { |item| Integer(item, 10, exception: false) }
+      # The CVV is not erased inside a longer number, so that amounts and ids survive.
+      @patterns = @secrets + terms.flat_map { |term| term_patterns(term) } +
+                  cvvs.map { |cvv| /(?<!\d)#{Regexp.escape(cvv)}(?!\d)/ }
+    end
+
     def entry(key, value)
       return value.nil? ? nil : MASK if self.class.sensitive_key?(key)
       return value.map { |item| error_message(item) } if error_list?(key, value)
@@ -83,14 +94,24 @@ module PagBankSDK
     # Whole value only: a short secret such as a year would blank unrelated amounts.
     # A CVV sent as "047" may come back as 47.
     def number(value)
-      secret = @secrets.include?(value.to_s) ||
-               @cvvs.any? { |cvv| value == Integer(cvv, 10, exception: false) }
+      secret = @secrets.include?(value.to_s) || @numbers.include?(value)
       secret ? MASK : value
     end
 
     def scrub(string)
-      patterns = @secrets + @cvv_patterns
-      patterns.reduce(string.scrub) { |result, secret| result.gsub(secret, MASK) }
+      @patterns.reduce(string.scrub) { |result, secret| result.gsub(secret, MASK) }
+    end
+
+    # Also URL encoded, as a link in the response would repeat the query string. A
+    # short term is only erased as a whole word, so that other words survive.
+    def term_patterns(term)
+      forms = [term, URI.encode_www_form_component(term), URI.encode_uri_component(term)]
+      forms.uniq.map do |form|
+        escaped = Regexp.escape(form)
+        next Regexp.new(escaped, Regexp::IGNORECASE) if term.length >= MINIMUM_SECRET
+
+        Regexp.new("(?<![[:alnum:]])#{escaped}(?![[:alnum:]])", Regexp::IGNORECASE)
+      end
     end
 
     # Also zero padded: an Integer 47 stands for the code "047".

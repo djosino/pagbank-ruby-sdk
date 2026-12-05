@@ -3,6 +3,7 @@
 require 'pagbank_sdk/errors'
 require 'pagbank_sdk/records/customer'
 require 'pagbank_sdk/resources/base'
+require 'pagbank_sdk/search_result'
 
 module PagBankSDK
   module Resources
@@ -13,6 +14,8 @@ module PagBankSDK
     class Customers < Base
       SECURITY_CODE = /\A[0-9]{3,4}\z/
       SECURITY_CODE_NAMES = [:security_code, 'security_code'].freeze
+      SEARCH_VIA = %i[header query].freeze
+      TERM_ENCODINGS = [Encoding::UTF_8, Encoding::US_ASCII].freeze
 
       # https://developer.pagbank.com.br/reference/criar-assinante
       def create(payload, idempotency: nil, idempotency_key: nil, context: {})
@@ -42,7 +45,80 @@ module PagBankSDK
         ))
       end
 
+      # Every subscriber, page by page. Raises where the listing cannot be completed,
+      # after having yielded the previous pages. Without a block, an Enumerator.
+      # https://developer.pagbank.com.br/reference/listar-assinantes
+      def each(context: {}, &block)
+        listing = list('customers.each', context)
+        block ? listing.each(&block) : listing
+      end
+
+      # The whole listing, or an error; never a part of it.
+      def all(context: {})
+        list('customers.all', context).to_a
+      end
+
+      # One page of subscribers matching a document, name or e-mail. It does not prove
+      # absence: scan `all` before creating one. The gem does not compare `tax_id`.
+      # `q` is documented as a header:
+      # https://developer.pagbank.com.br/reference/listar-assinantes
+      # [ASSUMPTION https://developer.pagbank.com.br/reference/listar-assinantes]
+      # P-6: `via: :query`. P-18: non-ASCII header and `q` with `offset`/`limit`.
+      # TODO: validate in the sandbox before 0.1.0 (docs/DEBITOS.md).
+      def search(term, via: :header, offset: nil, limit: nil, context: {})
+        check_search(term, via)
+        check_page(offset, limit)
+        query = { offset:, limit: }
+        headers = {}
+        (via == :header ? headers : query)[:q] = term
+        search_result(@client.request(
+          service: 'customers.search', method: 'GET', endpoint: '/customers',
+          query:, headers:, context:
+        ))
+      end
+
       private
+
+      def list(service, context)
+        paginate('customers', Customer, service:, endpoint: '/customers', context:)
+      end
+
+      # The term is personal data: it is never put in the error. An empty one could
+      # match everybody, and a line break cannot go in a header.
+      def check_search(term, via)
+        raise ArgumentError, 'via must be :header or :query' unless
+          SEARCH_VIA.include?(via)
+        return if searchable?(term)
+
+        raise ArgumentError, 'term must be a non-blank, single-line UTF-8 String'
+      end
+
+      def searchable?(term)
+        term.is_a?(String) && TERM_ENCODINGS.include?(term.encoding) &&
+          term.valid_encoding? && !term.strip.empty? && !term.match?(/[[:cntrl:]]/)
+      end
+
+      def check_page(offset, limit)
+        raise ArgumentError, 'offset must be a page number, from 0' unless
+          offset.nil? || (offset.is_a?(Integer) && !offset.negative?)
+        raise ArgumentError, 'limit must be a positive Integer' unless
+          limit.nil? || (limit.is_a?(Integer) && limit.positive?)
+      end
+
+      # An unexpected body is an error, so that it never reads as "no results".
+      def search_result(body)
+        items = body['customers'] if body.is_a?(Hash)
+        unless items.is_a?(Array) && items.all?(Hash)
+          raise InvalidResponse, 'PagBank unreadable response (no customers)'
+        end
+
+        result_set = body['result_set']
+        total = result_set['total'] if result_set.is_a?(Hash)
+        SearchResult.new(
+          items: items.map { |item| Customer.new(item) },
+          total: total.is_a?(Integer) ? total : nil,
+        )
+      end
 
       # The value is never put in the error.
       def check_security_codes(items)

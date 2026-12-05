@@ -22,7 +22,15 @@
 
 **Como aplicar**: as proteções de `docs/ESPECIFICACAO.md` §7, inclusive a conferência com `result_set.total`.
 
-**Como verificar**: specs da paginação, um caso por proteção.
+**Como verificar**: `spec/pagbank_sdk/pagination_spec.rb`, um grupo por proteção.
+
+### Na dúvida sobre o fim da lista, levante
+
+**Por quê**: no W4, a §7 não dizia o que fazer com item sem `id` (todos virariam um só) nem com um `total` que some ou diminui entre páginas; seguir em frente entregaria lista parcial.
+
+**Como aplicar**: item sem `id` e `total` ilegível levantam `IncompleteListing`; vale o maior `total` já visto. Listagem nova usa `Resources::Base#paginate`.
+
+**Como verificar**: `spec/pagbank_sdk/pagination_spec.rb`.
 
 ### Trate `offset` como número de página
 
@@ -30,7 +38,7 @@
 
 **Como aplicar**: `offset` 0, 1, 2… com `limit` fixo, conferindo `result_set.total` (D-6).
 
-**Como verificar**: spec da paginação com mais de uma página confere `offset=1` na segunda requisição (a escrever no W4).
+**Como verificar**: `spec/pagbank_sdk/pagination_spec.rb`, `offset=1` na segunda requisição.
 
 ### Trate qualquer 2xx como sucesso ao cancelar, estornar ou trocar cartão
 
