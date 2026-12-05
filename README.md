@@ -1,20 +1,56 @@
 # pagbank-ruby-sdk
 
-SDK Ruby **não oficial** para Pagamentos Recorrentes e Connect do PagBank, sem
-dependências além da stdlib.
+[![CI](https://github.com/djosino/pagbank-ruby-sdk/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/djosino/pagbank-ruby-sdk/actions/workflows/ci.yml)
 
-> **Em construção:** o repositório tem o harness e a especificação. Ainda não há endpoint
-> implementado nem versão publicada.
+SDK Ruby **não oficial** para a API de Pagamentos Recorrentes (Assinaturas) e o Connect do
+PagBank, sem dependências de runtime além da stdlib.
 
-Comece por [`docs/`](docs/README.md): a [especificação](docs/ESPECIFICACAO.md) e os
-[workflows](docs/WORKFLOWS.md).
+> **Em construção.** O repositório tem o harness e a especificação. Ainda não há endpoint
+> implementado nem versão publicada no RubyGems: **não use em produção.**
+
+## Escopo planejado para a 0.1.0
+
+- Planos, assinantes, assinaturas, faturas, pagamentos e estorno total
+- Chave pública para criptografia do cartão
+- Chave de idempotência determinística
+- Listagens completas, com erro em vez de resultado parcial
+- Webhooks: leitura do evento e verificação da assinatura
+- Connect: challenge e decifração
+- Filtro de cartão e dados pessoais antes de qualquer registro
+
+Fora do escopo: cupons, boleto, split, troca de plano, retentativa manual,
+suspensão e reativação de assinatura, APIs de Pedidos e Checkout.
+
+A interface e o comportamento esperados estão na
+[especificação](docs/ESPECIFICACAO.md); a ordem de entrega, nos
+[workflows](docs/WORKFLOWS.md). Há pontos da API ainda não confirmados, listados em
+[pendências](docs/PENDENCIAS-PAGBANK.md); os marcados como bloqueantes impedem o release.
+
+## Requisitos
+
+Ruby 3.3 ou mais novo.
 
 ## Desenvolvimento
 
 ```sh
-bin/setup
-just ci
+bin/setup   # bundle install e ativa os hooks do Git
+just        # testes
+just ci     # lint, testes, auditoria e build
 ```
+
+A `main` é protegida: toda mudança entra por pull request com o CI verde. O fluxo e o
+formato dos commits estão em [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Documentação
+
+- [Índice](docs/README.md)
+- [Boas práticas de integração](docs/BOAS-PRATICAS.md)
+- [Referências do PagBank](docs/REFERENCIAS.md)
+- [Changelog](CHANGELOG.md)
+
+## Segurança
+
+Não abra issue pública para vulnerabilidade: siga a [política de segurança](SECURITY.md).
 
 ## Licença
 
