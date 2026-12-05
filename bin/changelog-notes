@@ -1,0 +1,18 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Prints the CHANGELOG.md section of one version; fails when it is missing or empty.
+# Used by the release workflow, so the notes always come from the changelog.
+version = ARGV.fetch(0) { abort 'usage: bin/changelog-notes X.Y.Z [CHANGELOG.md]' }
+path = ARGV.fetch(1, File.expand_path('../CHANGELOG.md', __dir__))
+
+lines = File.readlines(path, chomp: true)
+start = lines.index { |line| line.match?(/\A## \[#{Regexp.escape(version)}\]/) }
+abort "CHANGELOG has no section for #{version}" unless start
+
+notes = lines.drop(start + 1).take_while do |line|
+  !line.start_with?('## [')
+end.join("\n").strip
+abort "CHANGELOG section for #{version} is empty" if notes.empty?
+
+puts notes

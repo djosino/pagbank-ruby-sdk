@@ -1,0 +1,144 @@
+# RuboCop - PagBank Ruby SDK
+# Referência: https://docs.rubocop.org/rubocop/configuration.html
+
+inherit_mode:
+  merge:
+    - Exclude
+
+plugins:
+  - rubocop-performance
+  - rubocop-rspec
+
+AllCops:
+  TargetRubyVersion: 3.3
+  NewCops: enable
+  SuggestExtensions: false
+  DisplayCopNames: true
+  CacheRootDirectory: tmp/rubocop_cache
+  Include:
+    - 'lib/**/*.rb'
+    - 'spec/**/*.rb'
+    - 'bin/**/*'
+    - 'pagbank-ruby-sdk.gemspec'
+  Exclude:
+    - 'tmp/**/*'
+    - 'vendor/**/*'
+    - 'spec/fixtures/**/*'
+    - 'bin/setup'
+
+# --- Layout -------------------------------------------------------------------
+
+Layout/LineLength:
+  Max: 90
+
+Layout/TrailingWhitespace:
+  Enabled: true
+
+Layout/ArgumentAlignment:
+  EnforcedStyle: with_fixed_indentation
+
+Layout/ParameterAlignment:
+  EnforcedStyle: with_fixed_indentation
+
+# --- Lint ---------------------------------------------------------------------
+
+Lint/EmptyBlock:
+  Exclude:
+    - 'spec/**/*'
+
+# --- Metrics ------------------------------------------------------------------
+
+Metrics/MethodLength:
+  Max: 20
+  Exclude:
+    - 'spec/support/**/*'
+
+Metrics/ClassLength:
+  Max: 150
+
+Metrics/BlockLength:
+  Exclude:
+    - 'spec/**/*'
+
+Metrics/AbcSize:
+  Max: 20
+
+Metrics/CyclomaticComplexity:
+  Max: 10
+
+Metrics/PerceivedComplexity:
+  Max: 10
+
+# --- Style --------------------------------------------------------------------
+
+Style/FrozenStringLiteralComment:
+  Enabled: true
+  EnforcedStyle: always
+
+Style/StringLiterals:
+  EnforcedStyle: single_quotes
+
+Style/StringLiteralsInInterpolation:
+  EnforcedStyle: single_quotes
+
+Style/Documentation:
+  Enabled: false
+
+Style/HashSyntax:
+  EnforcedStyle: ruby19
+  EnforcedShorthandSyntax: always
+
+Style/TrailingCommaInArguments:
+  EnforcedStyleForMultiline: comma
+
+Style/TrailingCommaInArrayLiteral:
+  EnforcedStyleForMultiline: comma
+
+Style/TrailingCommaInHashLiteral:
+  EnforcedStyleForMultiline: comma
+
+Style/PercentLiteralDelimiters:
+  PreferredDelimiters:
+    default: ()
+    '%i': '[]'
+    '%I': '[]'
+    '%r': '{}'
+    '%w': '[]'
+    '%W': '[]'
+
+# --- Bundler / Gemspec --------------------------------------------------------
+
+Bundler/GemComment:
+  Enabled: false
+
+Gemspec/DevelopmentDependencies:
+  Enabled: true
+
+Gemspec/RequireMFA:
+  Enabled: true
+
+# --- RSpec --------------------------------------------------------------------
+
+RSpec/DescribeClass:
+  Enabled: true
+  Exclude:
+    - 'spec/conventions/**/*'
+    - 'spec/contract/**/*'
+
+RSpec/ExampleLength:
+  Max: 25
+
+RSpec/MultipleExpectations:
+  Max: 8
+
+RSpec/MultipleMemoizedHelpers:
+  Max: 12
+
+RSpec/MultipleDescribes:
+  Enabled: false
+
+RSpec/NestedGroups:
+  Max: 5
+
+RSpec/VerifiedDoubles:
+  Enabled: false

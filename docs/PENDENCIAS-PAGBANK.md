@@ -1,0 +1,33 @@
+# Pendências e divergências do PagBank
+
+Estado: **observado** (visto no sandbox ou produção pelo app consumidor) ou **aberto**
+(`[ASSUMPTION]`, confirmar no sandbox antes do release). Doc consultada em 2026-12-05.
+
+## Divergências confirmadas
+
+| # | Assunto | Doc | Observado |
+|---|---|---|---|
+| D-1 | Header de idempotência | `x-idempotency-key` | recusado com `invalid_parameter`; só `idempotency-key` funciona (2026-08-01) |
+| D-2 | Valor da chave | alfanumérico, máx. 200 (64 no cancelamento) | UUID com hífen é recusado |
+| D-3 | `plan` na assinatura | `plan.id` | objeto inline falha com 400 |
+| D-4 | Envelope do webhook | `env`, `event`, `resource`, `links` | id em `resource.id` (2026-10-20) |
+| D-5 | Primeira cobrança | evento `subscription.initial` | chega também com `OVERDUE` + `DENIED`; só `ACTIVE` + `APPROVED` confirma |
+
+## Abertas
+
+| # | Assunto | Escolha atual | O que confirmar |
+|---|---|---|---|
+| P-1 | URL de produção de Assinaturas | não fixada; exige `base_url` | host oficial (página "Ambientes disponíveis") |
+| P-2 | `security_code` | enviado como String | o schema diz integer, os exemplos mostram String |
+| P-3 | `offset` e máximo de `limit` em todas as listagens (**bloqueia a 0.1.0**) | índice de registro (0, 100, 200), como o app | a descrição também lê como número de página. Se for página, `offset=100` volta vazio e a lista sai **parcial em silêncio**; por isso a conferência com `result_set.total`. Afeta o app hoje |
+| P-4 | Paginação de `GET /subscriptions` | mesma de customers | `offset`/`limit` e o nome da chave não estão documentados |
+| P-5 | Listagem de faturas | chave `invoices`, campo `occurrence` | resposta sem schema na doc |
+| P-6 | Busca por assinante | header `q` (documentado); o app também tenta `?q=` | qual funciona; `reference_id` como query |
+| P-7 | `PUT /customers/{id}/billing_info` | corpo é o array | o OpenAPI mostra um wrapper `RAW_BODY` |
+| P-8 | `/public-keys` | `GET` lê, `PUT` cria | a referência documenta só o `PUT`; se ele rotaciona a chave |
+| P-9 | Reuso da chave de idempotência | 409 vira `Conflict` | validade (48 h) e código na API de Assinaturas |
+| P-10 | Assinatura do webhook | verificada conforme a doc; o app ainda não usa | se o header chega em Assinaturas, a curva, o host de produção da chave (`GET /public-keys?type=webhook` em `sandbox.api.pagseguro.com`) |
+| P-11 | Connect challenge | Bearer do `api_token` | se vale em `/oauth2/token`, nome do campo `challenge`, como token e challenge entram na chamada seguinte |
+| P-12 | Estorno | envia `amount` com o valor total | a doc diz que `amount` pode ser omitido, o schema exige `value`; 200 ou 201 |
+| P-13 | Eventos de cobrança recorrente | `subscription.activated` / `.recurrence` | forma do payload quando a cobrança é negada |
+| P-14 | Conta PF | não suportada | a doc diz que a API é só para PJ (401/403) |

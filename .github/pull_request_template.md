@@ -1,0 +1,23 @@
+## O que muda
+
+<!-- Descreva a mudança e o motivo em poucas linhas. -->
+
+## Fonte
+
+<!-- URL da documentação do PagBank ou comportamento observado (sandbox, app consumidor)
+     que sustenta cada comportamento novo. Pontos sem confirmação: marque `[ASSUMPTION]`
+     e registre em `docs/PENDENCIAS-PAGBANK.md`. -->
+
+## Checklist
+
+- [ ] `just ci` passou localmente
+- [ ] Testes escritos junto do código, com valores literais da fonte
+- [ ] `CHANGELOG.md` atualizado em `[Unreleased]` (mudança visível ao consumidor)
+- [ ] Documentação atualizada (README, `docs/`)
+- [ ] Sem credenciais, ids reais (`CUST_`, `SUBS_`) nem dados pessoais ou de cartão
+- [ ] Rule nova ou ajustada em `docs/rules/`, ou "sem rule nova: motivo" abaixo
+- [ ] Código gerado por IA revisado linha a linha por uma pessoa
+
+## Rules
+
+<!-- Rule registrada, ou "sem rule nova: <motivo>". -->

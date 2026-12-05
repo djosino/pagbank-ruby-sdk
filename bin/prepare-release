@@ -1,0 +1,38 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Bumps REVISION and turns "## [Unreleased]" of CHANGELOG.md into the section of the new
+# version. Prints the new version. Writes nothing when it fails. Used by release.yml.
+require 'date'
+
+USAGE = 'usage: bin/prepare-release patch|minor|major [YYYY-MM-DD] [root]'
+UNRELEASED = "## [Unreleased]\n"
+
+bump = ARGV.fetch(0) { abort USAGE }
+index = %w[major minor patch].index(bump) or abort USAGE
+date = ARGV.fetch(1) { Date.today.iso8601 }
+root = ARGV.fetch(2) { File.expand_path('..', __dir__) }
+revision_path = File.join(root, 'REVISION')
+changelog_path = File.join(root, 'CHANGELOG.md')
+
+current = File.read(revision_path).strip
+abort "REVISION is not X.Y.Z: #{current}" unless current.match?(/\A\d+\.\d+\.\d+\z/)
+
+parts = current.split('.').map(&:to_i)
+parts[index] += 1
+parts.fill(0, index + 1)
+version = parts.join('.')
+
+changelog = File.read(changelog_path, encoding: 'UTF-8')
+_, found, after = changelog.partition(UNRELEASED)
+abort 'CHANGELOG has no "## [Unreleased]" section' if found.empty?
+notes = after[/\A(.*?)(?=^## \[|\z)/m, 1]
+abort 'nothing to release: [Unreleased] is empty' if notes.strip.empty?
+
+duplicated = changelog.include?("## [#{version}]")
+abort "CHANGELOG already has a section for #{version}" if duplicated
+
+File.write(changelog_path,
+  changelog.sub(UNRELEASED, "#{UNRELEASED}\n## [#{version}] — #{date}\n"))
+File.write(revision_path, "#{version}\n")
+puts version

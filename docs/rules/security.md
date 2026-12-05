@@ -1,0 +1,33 @@
+# Segurança
+
+### Nunca versione segredos
+
+**Por quê**: o token e a chave privada do Connect movimentam dinheiro em nome da conta.
+
+**Como aplicar**: credenciais só por variável de ambiente ou `.env` local (ignorado pelo Git). Segredo vazado: revogue primeiro, limpe o histórico depois.
+
+**Como verificar**: job `security` do CI (varredura de segredos); `.gitignore` coberto por `spec/conventions/ai_config_spec.rb`.
+
+### Mantenha as dependências auditadas
+
+**Por quê**: advisory conhecido em ferramenta de desenvolvimento também chega ao CI.
+
+**Como aplicar**: aceite os PRs semanais do Dependabot; rode `just audit` antes do PR.
+
+**Como verificar**: `bundler-audit` no job `security`.
+
+### Nunca registre dado pessoal nem credencial em log
+
+**Por quê**: logs de CI e do consumidor são copiados e retidos fora do nosso controle.
+
+**Como aplicar**: não imprima corpo de requisição nem header `Authorization`; sem `puts`/`p`/`pp` em `lib/`.
+
+**Como verificar**: `spec/conventions/lib_spec.rb`.
+
+### Filtre antes de entregar qualquer coisa ao consumidor
+
+**Por quê**: requisições levam o cartão cifrado e o CVV; respostas trazem token do cartão, dígitos, e-mail e CPF.
+
+**Como aplicar**: o gancho `on_request` e as exceções só recebem dados já filtrados (`docs/ESPECIFICACAO.md` §9). Na dúvida, filtre.
+
+**Como verificar**: spec do filtro com cada campo, inclusive aninhado.

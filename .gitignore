@@ -1,0 +1,13 @@
+tmp/
+coverage/
+.venv/
+
+.env
+.env.*
+Gemfile.lock
+*.gem
+.idea/
+.claude/settings.local.json
+.claude/exec.log
+.agents/
+skills-lock.json

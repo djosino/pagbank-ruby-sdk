@@ -1,0 +1,6 @@
+{
+  "allowed": "12345678909",
+  "formatted_intruder": "529.982.247-25",
+  "bare_intruder": "52998224725",
+  "not_a_cpf": "12345678900"
+}
