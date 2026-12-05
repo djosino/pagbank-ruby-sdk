@@ -16,8 +16,6 @@ module PagBankSDK
     # other parameter should be sent with it.
     # TODO: validate the pair in the sandbox before 0.1.0 (docs/DEBITOS.md).
     class Customers < Base
-      SECURITY_CODE = /\A[0-9]{3,4}\z/
-      SECURITY_CODE_NAMES = [:security_code, 'security_code'].freeze
       REFERENCE_ID_LENGTH = 65
       TERM_ENCODINGS = [Encoding::UTF_8, Encoding::US_ASCII].freeze
 
@@ -143,24 +141,6 @@ module PagBankSDK
           items: items.map { |item| Customer.new(item) },
           total: total.is_a?(Integer) ? total : nil,
         )
-      end
-
-      # Runs on the payload as given and again as sent: an object with its own
-      # `to_json` only shows its fields once serialized. A lone Hash is checked too.
-      # The value is never put in the error.
-      def check_security_codes(items)
-        list = items.is_a?(Array) ? items : [items]
-        cards = list.grep(Hash).flat_map { |item| item.values_at(:card, 'card') }
-        cards.grep(Hash).each do |card|
-          SECURITY_CODE_NAMES.each do |name|
-            next unless card.key?(name)
-
-            code = card[name]
-            next if code.is_a?(String) && code.b.match?(SECURITY_CODE)
-
-            raise InvalidInput, 'security_code must be a String of 3 or 4 digits'
-          end
-        end
       end
     end
   end

@@ -2,8 +2,11 @@
 
 require 'pagbank_sdk/configuration'
 require 'pagbank_sdk/resources/customers'
+require 'pagbank_sdk/resources/invoices'
+require 'pagbank_sdk/resources/payments'
 require 'pagbank_sdk/resources/plans'
 require 'pagbank_sdk/resources/public_keys'
+require 'pagbank_sdk/resources/subscriptions'
 require 'pagbank_sdk/transport'
 
 module PagBankSDK
@@ -36,6 +39,18 @@ module PagBankSDK
 
     def public_keys
       Resources::PublicKeys.new(self)
+    end
+
+    def subscriptions
+      Resources::Subscriptions.new(self)
+    end
+
+    def invoices
+      Resources::Invoices.new(self)
+    end
+
+    def payments
+      Resources::Payments.new(self)
     end
 
     # Used by the resource classes; every HTTP call goes through here.

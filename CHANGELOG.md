@@ -33,3 +33,11 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões em
   leitura (as páginas anteriores são relidas).
 - `client.customers.search` e `.search_by_reference_id`: uma página em `PagBankSDK::SearchResult`; o termo é apagado do
   `on_request` e dos erros com qualquer tamanho.
+- `client.subscriptions.create`, `.find`, `.each`, `.all`, `.cancel` e `.invoices`:
+  criação e cancelamento com idempotência obrigatória (chave de até 64 no cancelamento,
+  que aceita qualquer 2xx); listagens completas ou erro. `security_code` que não seja
+  String de 3 ou 4 dígitos levanta `InvalidInput`.
+- `client.invoices.payments`: pagamentos da fatura, com `IncompleteListing` quando
+  `result_set.total` falta ou passa do recebido.
+- `client.payments.refund`: estorno total, com idempotência obrigatória; qualquer 2xx é
+  sucesso.

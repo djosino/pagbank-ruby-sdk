@@ -46,10 +46,13 @@ Rode `just ci` antes de abrir PR. Ruby >= 3.3.
 | `lib/pagbank_sdk/search_result.rb` | `SearchResult`: uma página de busca |
 | `lib/pagbank_sdk/card.rb` | normalização do CVV |
 | `lib/pagbank_sdk/status.rb` | constantes de status |
-| `lib/pagbank_sdk/resources/base.rb` | base dos recursos: payload, chave de idempotência e listagem |
+| `lib/pagbank_sdk/resources/base.rb` | base dos recursos: payload, CVV, chave de idempotência e listagem |
 | `lib/pagbank_sdk/resources/plans.rb` | `plans.create` |
 | `lib/pagbank_sdk/resources/customers.rb` | `customers.create`, `update_billing_info`, `each`, `all` e `search` |
 | `lib/pagbank_sdk/resources/public_keys.rb` | `public_keys.fetch` e `create` |
+| `lib/pagbank_sdk/resources/subscriptions.rb` | `subscriptions.create`, `find`, `each`, `all`, `cancel` e `invoices` |
+| `lib/pagbank_sdk/resources/invoices.rb` | `invoices.payments` |
+| `lib/pagbank_sdk/resources/payments.rb` | `payments.refund` |
 | `lib/pagbank_sdk/record.rb` | base dos objetos de leitura |
 | `lib/pagbank_sdk/records/plan.rb` | `Plan` |
 | `lib/pagbank_sdk/records/customer.rb` | `Customer` |
