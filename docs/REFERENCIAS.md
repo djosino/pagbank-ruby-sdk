@@ -15,12 +15,14 @@ Consultadas em 2026-12-05. Índice completo: <https://developer.pagbank.com.br/l
 | Assunto | Página |
 |---|---|
 | Criar chave pública | [criar-chave-publica-pagamento-recorrente](https://developer.pagbank.com.br/reference/criar-chave-publica-pagamento-recorrente) |
+| Consultar chave pública | [consultar-chave-publica-pagamento-recorrente](https://developer.pagbank.com.br/reference/consultar-chave-publica-pagamento-recorrente) |
 | Criar plano | [criar-plano](https://developer.pagbank.com.br/reference/criar-plano) |
 | Criar assinante | [criar-assinante](https://developer.pagbank.com.br/reference/criar-assinante) |
 | Listar assinantes | [listar-assinantes](https://developer.pagbank.com.br/reference/listar-assinantes) |
 | Alterar pagamento do assinante | [alterar-dados-de-pagamento-do-assinante](https://developer.pagbank.com.br/reference/alterar-dados-de-pagamento-do-assinante) |
 | Criar assinatura | [criar-assinatura](https://developer.pagbank.com.br/reference/criar-assinatura) |
 | Listar assinaturas | [listar-assinaturas](https://developer.pagbank.com.br/reference/listar-assinaturas) |
+| Consultar assinatura | [consultar-assinatura](https://developer.pagbank.com.br/reference/consultar-assinatura) |
 | Cancelar assinatura | [cancelar-assinatura](https://developer.pagbank.com.br/reference/cancelar-assinatura) |
 | Faturas de uma assinatura | [listar-faturas-de-assinatura](https://developer.pagbank.com.br/reference/listar-faturas-de-assinatura) |
 | Pagamentos de uma fatura | [listar-pagamento-da-fatura](https://developer.pagbank.com.br/reference/listar-pagamento-da-fatura) |
@@ -33,5 +35,5 @@ Cartões de teste: página "Testar sua integração" de Pagamentos Recorrentes.
 
 ## Observado
 
-Comportamento confirmado por um app consumidor (sandbox e produção), resumido em
-[`PENDENCIAS-PAGBANK.md`](PENDENCIAS-PAGBANK.md).
+Comportamento confirmado por um app consumidor (sandbox e produção) e por consultas `GET`
+no sandbox (2026-12-05), resumido em [`PENDENCIAS-PAGBANK.md`](PENDENCIAS-PAGBANK.md).
