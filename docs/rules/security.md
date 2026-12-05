@@ -32,6 +32,14 @@
 
 **Como verificar**: spec do filtro com cada campo, inclusive aninhado.
 
+### Mascare valor sensível repetido em qualquer tipo JSON
+
+**Por quê**: a revisão do transporte achou que o filtro só limpava String; um telefone enviado como número voltava legível sob outra chave.
+
+**Como aplicar**: String é apagada por trecho; número, só quando igual ao valor inteiro, para um ano não apagar valores em centavos.
+
+**Como verificar**: `spec/pagbank_sdk/observability_spec.rb`, número repetido sob outra chave.
+
 ### Faça toda requisição passar pelo `Transport`
 
 **Por quê**: um segundo caminho HTTP nasceria sem filtro, sem gancho e com o retry padrão do `net/http`.

@@ -38,6 +38,7 @@ module PagBankSDK
       when Hash then value.to_h { |key, item| [key, entry(key, item)] }
       when Array then value.map { |item| call(item) }
       when String then scrub(value)
+      when Numeric then number(value)
       else value
       end
     end
@@ -72,6 +73,11 @@ module PagBankSDK
       item.to_h do |key, value|
         [key, value.is_a?(String) ? text(value) : entry(key, value)]
       end
+    end
+
+    # Whole value only: a short secret such as a year would blank unrelated amounts.
+    def number(value)
+      @secrets.include?(value.to_s) ? MASK : value
     end
 
     def scrub(string)
