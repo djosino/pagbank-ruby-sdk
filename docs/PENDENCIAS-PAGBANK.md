@@ -36,6 +36,7 @@ O que não der para validar por requisição segue a documentação oficial.
 | P-15 | `Content-Type` em `PUT` sem corpo | a gem não define; no Ruby 3.3 o `net/http` acrescenta `application/x-www-form-urlencoded` | se `public_keys.create` (W8) e o cancelamento (W5) são aceitos assim |
 | P-16 | Pagamento no `subscription.initial` | lê `resource.current_invoice.payments[].status` | o exemplo da página de webhooks não traz `current_invoice`; confirmar o caminho em um payload real |
 | P-17 | Resposta de `POST /plans` | exige `id`, como no `objeto-plano`; sem ele, `InvalidResponse` | a página `criar-plano` documenta o 200 como `{}`; confirmar o corpo real e o status |
+| P-18 | Detalhes de `GET /customers` com `q` | envia o termo como veio, inclusive com acento no header; `offset`/`limit` só quando informados | a página `listar-assinantes` não diz a codificação do header, se `q` combina com `offset`/`limit`, nem como compara (parcial, caixa, formatação do documento) |
 
 ## Observado no sandbox em 2026-12-05
 

@@ -64,6 +64,14 @@
 
 **Como verificar**: `spec/pagbank_sdk/observability_spec.rb`, "an echoed CVV".
 
+### Apague o termo de busca com qualquer tamanho
+
+**Por quê**: decisão do dono no W4: o termo é CPF, nome ou e-mail, e o mínimo de 4 caracteres do filtro deixava um nome curto passar quando a API o repetia.
+
+**Como aplicar**: termo vai em `terms:` do `Filter`, nunca em `secrets:`; abaixo de 4 caracteres, só palavra ou número inteiro. Nem a mensagem de `ArgumentError` o cita.
+
+**Como verificar**: `spec/pagbank_sdk/resources/customers_spec.rb`, grupo `#search`.
+
 ### Não encadeie exceção que cita dado
 
 **Por quê**: a causa automática do Ruby leva URL com query (rede) ou o valor recusado (`JSON.generate`) para o coletor de erros do consumidor.

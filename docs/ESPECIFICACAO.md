@@ -96,6 +96,11 @@ Regras comuns:
 - Em `customers.create` e `customers.update_billing_info`, um `card.security_code`
   informado que não seja String de 3 ou 4 dígitos levanta `InvalidInput` antes da
   requisição, sem citar o valor. A gem não converte: use `Card.security_code` (§12).
+- Em `customers.search`, o termo precisa ser String UTF-8 não vazia e sem caractere de
+  controle; `via` é `:header` ou `:query`; `offset` é `nil` ou inteiro a partir de 0 e
+  `limit`, `nil` ou inteiro positivo. Fora disso, `ArgumentError` antes da requisição, sem
+  citar o termo. 2xx sem o array `customers` é `InvalidResponse`, nunca resultado vazio;
+  `total` é `nil` quando `result_set.total` não vem como inteiro.
 - `customers.search` devolve uma página: **não prova ausência**. Antes de criar assinante, o
   consumidor varre `customers.all`. A gem não confere `tax_id`; quem compara é o consumidor.
 
@@ -143,9 +148,10 @@ levanta `IncompleteListing`; `each` é um Enumerator que levanta no mesmo ponto.
 
 1. `limit=100` fixo; `offset` é o **número da página** (0, 1, 2…), nunca a quantidade de
    registros (documentação e D-6).
-2. Itens são deduplicados por `id`.
+2. Itens são deduplicados por `id`; item sem `id` (String não vazia) levanta.
 3. Com `result_set.total`: encerrar quando a quantidade de ids únicos atingir o total;
-   página vazia antes disso levanta.
+   página vazia antes disso levanta. Vale o maior total já informado, mesmo que uma página
+   seguinte venha sem ele ou com um menor; total que não seja inteiro a partir de 0 levanta.
 4. Sem total: encerrar **só** com página vazia. Página curta não encerra (o servidor pode
    limitar `limit` abaixo de 100).
 5. Página cujo primeiro `id` já foi visto: offset ignorado, levanta.
@@ -234,9 +240,12 @@ documentar no README.
   `birth_date`, `address`.
 - `name` e `number` são mascarados em qualquer lugar, inclusive no nome do plano: o filtro
   não adivinha se é de pessoa.
-- O token, o termo de busca e os valores sensíveis do pedido (4 caracteres ou mais) são
-  apagados mesmo que a resposta os repita sob outra chave. Número JSON só é apagado quando
-  é igual ao valor inteiro.
+- O token e os valores sensíveis do pedido (4 caracteres ou mais) são apagados mesmo que a
+  resposta os repita sob outra chave. Número JSON só é apagado quando é igual ao valor
+  inteiro.
+- O termo de busca é apagado com **qualquer tamanho**, sem diferenciar caixa, também na
+  forma codificada em URL. Com menos de 4 caracteres, só quando não está colado a outra
+  letra ou dígito.
 - O CVV (`security_code`, `cvv`, `cvc`) é apagado com **qualquer tamanho**, em texto ou
   número, inclusive com zeros à esquerda perdidos. Não é apagado dentro de uma sequência
   maior de dígitos, para não destruir valores e ids.

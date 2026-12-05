@@ -27,3 +27,7 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões em
   `security_code` que não seja String de 3 ou 4 dígitos levanta `InvalidInput`.
 - `client.public_keys.fetch` e `client.public_keys.create`: leem e criam a chave pública
   de criptografia do cartão.
+- `client.customers.each` e `.all`: listagem completa; `IncompleteListing` quando não dá
+  para garantir.
+- `client.customers.search`: uma página em `PagBankSDK::SearchResult`; o termo é apagado do
+  `on_request` e dos erros com qualquer tamanho.
