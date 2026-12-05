@@ -294,7 +294,7 @@ RSpec.describe PagBankSDK::Resources::Customers do
     let(:url) { "#{ClientHelpers::BASE}/customers" }
     let(:found) { "{\"result_set\":{\"total\":9},\"customers\":[#{fixture}]}" }
 
-    it 'sends q as a header by default and returns one page with the total' do
+    it 'sends q as a header and returns one page with the total' do
       stub = stub_request(:get, url).with(headers: { 'q' => '12345678909' })
                                     .to_return(body: found)
 
@@ -310,18 +310,10 @@ RSpec.describe PagBankSDK::Resources::Customers do
       expect(entries.inspect).not_to include('12345678909')
     end
 
-    it 'sends q in the query string with via: :query' do
-      stub = stub_request(:get, url)
-             .with(query: { 'q' => 'assinante@example.com' }) do |request|
-               !request.headers.key?('Q')
-             end
-             .to_return(body: found)
-
-      client.customers.search('assinante@example.com', via: :query)
-
-      expect(stub).to have_been_requested
-      expect(entries.last).to include(path: '/customers')
-      expect(entries.inspect).not_to include('assinante', 'q=')
+    it 'offers no way to send q in the query string, which is not documented' do
+      expect { client.customers.search('Fulano', via: :query) }
+        .to raise_error(ArgumentError)
+      expect(a_request(:any, //)).not_to have_been_made
     end
 
     it 'sends offset as the page number, and limit, only when given' do
@@ -339,7 +331,8 @@ RSpec.describe PagBankSDK::Resources::Customers do
         .to have_attributes(items: [], total: nil)
     end
 
-    ['{}', '[]', '{"customers":null}', '{"customers":["x"]}', '<html>']
+    ['{}', '[]', '{"customers":null}', '{"customers":["x"]}', '<html>',
+     '{"customers":[{}]}', '{"customers":[{"id":""}]}', '{"customers":[{"id":7}]}']
       .each do |body|
         it "raises instead of reading #{body} as no results" do
           stub_request(:get, url).to_return(body:)
@@ -365,8 +358,7 @@ RSpec.describe PagBankSDK::Resources::Customers do
       end
     end
 
-    [{ via: :body }, { via: 'header' }, { offset: -1 }, { offset: '1' }, { limit: 0 },
-     { limit: 1.5 }].each do |options|
+    [{ offset: -1 }, { offset: '1' }, { limit: 0 }, { limit: 1.5 }].each do |options|
       it "refuses #{options} before any request" do
         expect { client.customers.search('Fulano', **options) }
           .to raise_error(ArgumentError)
@@ -387,25 +379,56 @@ RSpec.describe PagBankSDK::Resources::Customers do
 
     terms = ['Zé', 'Ana', 'W', '047', 'João Teste', 'a+b@example.com']
 
-    %i[header query].each do |via|
-      terms.each do |term|
-        it "erases #{term.inspect} sent via #{via} from the hook and the error" do
-          number = Integer(term, 10, exception: false)
-          stub_request(:get, /customers/)
-            .to_return(status: 400, body: echo(term, number:))
+    terms.each do |term|
+      it "erases #{term.inspect} from the hook and the error" do
+        number = Integer(term, 10, exception: false)
+        stub_request(:get, url).to_return(status: 400, body: echo(term, number:))
 
-          error = capture_error { client.customers.search(term, via:) }
+        error = capture_error { client.customers.search(term) }
 
-          entry = entries.last
-          body = entry[:response_body]
-          expect(error.message).to include("busca '[FILTERED]' recusada")
-          expect(error.body).to eq(body)
-          expect(body.values_at('searched', 'upper'))
-            .to eq(['[FILTERED]', '[FILTERED]'])
-          expect(body['link']).to eq('/customers?q=[FILTERED]&x=1')
-          expect(body['number']).to eq(number && '[FILTERED]')
-          expect(entry).to include(path: '/customers', endpoint: '/customers')
-        end
+        entry = entries.last
+        body = entry[:response_body]
+        expect(error.message).to include("busca '[FILTERED]' recusada")
+        expect(error.body).to eq(body)
+        expect(body.values_at('searched', 'upper'))
+          .to eq(['[FILTERED]', '[FILTERED]'])
+        expect(body['link']).to eq('/customers?q=[FILTERED]&x=1')
+        expect(body['number']).to eq(number && '[FILTERED]')
+        expect(entry).to include(path: '/customers', endpoint: '/customers')
+      end
+    end
+
+    # RFC 9110 5.5: a recipient trims the whitespace around a header value.
+    [' Zé ', 'Ana ', ' Maria Teste', '047 ', ' W '].each do |term|
+      it "erases #{term.inspect} echoed without the surrounding spaces" do
+        stub_request(:get, url).to_return(status: 400, body: echo(term.strip))
+
+        error = capture_error { client.customers.search(term) }
+
+        body = entries.last[:response_body]
+        expect(error.message).to include('[FILTERED]')
+        expect(body.values_at('searched', 'upper'))
+          .to eq(['[FILTERED]', '[FILTERED]'])
+        expect(body['link']).to eq('/customers?q=[FILTERED]&x=1')
+      end
+    end
+
+    {
+      '123.456.789-09' => ['12345678909', 12_345_678_909],
+      '12345678909' => ['123.456.789-09', nil],
+      '11.222.333/0001-81' => ['11222333000181', 11_222_333_000_181],
+      '11222333000181' => ['11.222.333/0001-81', nil],
+    }.each do |term, (echoed, number)|
+      it "erases the document #{term} echoed as #{echoed}" do
+        stub_request(:get, url).to_return(
+          status: 400, body: JSON.generate(searched: echoed, number:),
+        )
+
+        capture_error { client.customers.search(term) }
+
+        expect(entries.last[:response_body]).to eq(
+          'searched' => '[FILTERED]', 'number' => number && '[FILTERED]',
+        )
       end
     end
 
@@ -420,10 +443,44 @@ RSpec.describe PagBankSDK::Resources::Customers do
     it 'keeps the term out of a network error' do
       stub_request(:get, /customers/).to_timeout
 
-      error = capture_error { client.customers.search('Ana', via: :query) }
+      error = capture_error { client.customers.search('Ana') }
 
       expect([error.message, error.cause, entries.inspect].inspect)
         .not_to include('Ana')
+    end
+  end
+
+  describe '#search_by_reference_id' do
+    let(:url) { "#{ClientHelpers::BASE}/customers" }
+
+    it 'sends reference_id in the query string and returns one page' do
+      stub = stub_request(:get, "#{url}?reference_id=ref-1&offset=1&limit=2")
+             .to_return(body: "{\"customers\":[#{fixture}]}")
+
+      result = client.customers.search_by_reference_id('ref-1', offset: 1, limit: 2)
+
+      expect(result.items.map(&:id)).to eq([id])
+      expect(stub).to have_been_requested.once
+      expect(entries.last).to include(
+        service: 'customers.search_by_reference_id', path: '/customers',
+      )
+    end
+
+    it 'accepts 65 characters' do
+      stub = stub_request(:get, url).with(query: { 'reference_id' => 'a' * 65 })
+                                    .to_return(body: '{"customers":[]}')
+
+      client.customers.search_by_reference_id('a' * 65)
+
+      expect(stub).to have_been_requested
+    end
+
+    [nil, '', '  ', 7, "a\nb", 'a' * 66].each do |value|
+      it "refuses #{value.inspect} before any request" do
+        expect { client.customers.search_by_reference_id(value) }
+          .to raise_error(ArgumentError)
+        expect(a_request(:any, //)).not_to have_been_made
+      end
     end
   end
 end

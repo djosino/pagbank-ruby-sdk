@@ -44,7 +44,8 @@ RSpec.describe PagBankSDK::Pagination do
       )
 
       expect(ids.size).to eq(101)
-      expect(first).to have_been_requested.once
+      # Read again at the end, to confirm it did not change.
+      expect(first).to have_been_requested.twice
       expect(second).to have_been_requested.once
       expect(a_request(:get, url).with(query: hash_including('offset' => '100')))
         .not_to have_been_made
@@ -117,12 +118,65 @@ RSpec.describe PagBankSDK::Pagination do
     end
   end
 
+  describe 'total below the items received' do
+    [0, 1].each do |total|
+      it "raises for total #{total} with two items, yielding none of them" do
+        stub_pages(page(customers(1..2), total:))
+        seen = []
+
+        expect { client.customers.each { |customer| seen << customer.id } }
+          .to raise_error(PagBankSDK::IncompleteListing,
+            'incomplete listing: more items than the total')
+        expect(seen).to eq([])
+      end
+    end
+
+    it 'raises when only the empty page brings it' do
+      stub_pages(page(customers(1..2)), page([], total: 1))
+
+      expect_incomplete('more items than the total')
+    end
+  end
+
+  describe 'listing changed while being read' do
+    def stub_reads(offset, *pages)
+      stub_request(:get, url)
+        .with(query: { 'offset' => offset.to_s, 'limit' => '100' })
+        .to_return(*pages)
+    end
+
+    # A B | C, then A is removed and D added: B C | D, so C is never seen.
+    it 'raises when a removal shifted the pages, although the total matches' do
+      stub_reads(0, page(customers(1..2), total: 3), page(customers(2..3), total: 3))
+      stub_reads(1, page(customers(4..4), total: 3))
+
+      expect_incomplete('listing changed while being read')
+    end
+
+    it 'reads again every page but the last' do
+      stubs = stub_pages(page(customers(1..1), total: 3),
+        page(customers(2..2), total: 3), page(customers(3..3), total: 3))
+
+      expect(ids).to eq(%w[CUST_1 CUST_2 CUST_3])
+      expect(stubs[0..1]).to all(have_been_requested.twice)
+      expect(stubs[2]).to have_been_requested.once
+    end
+
+    it 'raises the error of a failed second read' do
+      stub_reads(0, page(customers(1..2), total: 3), { status: 500, body: '' })
+      stub_reads(1, page(customers(3..3), total: 3))
+
+      expect { client.customers.all }.to raise_error(PagBankSDK::ServerError)
+    end
+  end
+
   describe 'without result_set.total' do
     it 'ends only at an empty page, not at a short one' do
       stubs = stub_pages(page(customers(1..2)), page(customers(3..3)), page([]))
 
       expect(ids).to eq(%w[CUST_1 CUST_2 CUST_3])
-      expect(stubs).to all(have_been_requested.once)
+      expect(stubs[0]).to have_been_requested.twice
+      expect(stubs[1..]).to all(have_been_requested.once)
     end
   end
 

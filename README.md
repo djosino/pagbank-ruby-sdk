@@ -98,7 +98,9 @@ client.customers.update_billing_info( # o segundo argumento é o Array
 client.customers.all                     # Array com todos, ou erro
 client.customers.each { |customer| }     # página a página; sem bloco, um Enumerator
 
-result = client.customers.search(tax_id) # via: :header (padrão) ou :query
+result = client.customers.search(tax_id)
+# ou pelo seu identificador (até 65 caracteres)
+result = client.customers.search_by_reference_id(reference_id)
 result.items # só uma página
 result.total # result_set.total, ou nil
 ```
@@ -113,8 +115,13 @@ result.total # result_set.total, ou nil
 - O termo (CPF/CNPJ, nome ou e-mail) não vai ao `on_request` nem à mensagem de erro, e é
   apagado do que a API repetir, com qualquer tamanho. Um termo muito curto também mascara
   palavras soltas iguais a ele.
-- `via: :query` e o termo com acento no header ainda não foram confirmados
-  ([P-6 e P-18](docs/PENDENCIAS-PAGBANK.md)). Prefira buscar pelo documento.
+- Com mais de uma página, `all` e `each` releem as anteriores no fim e levantam se algo
+  mudou: são quase o dobro de requisições. Isso reduz, mas não elimina, o risco de um
+  registro alterado durante a leitura ficar de fora.
+- O termo com acento no header e o filtro por `reference_id` ainda não foram confirmados
+  ([P-6 e P-18](docs/PENDENCIAS-PAGBANK.md)). Prefira buscar pelo documento e compare
+  `tax_id` ou `reference_id` do resultado antes de usar.
+- O `reference_id` não é mascarado: não use dado pessoal nele.
 
 ## Webhook
 

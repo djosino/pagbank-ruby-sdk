@@ -18,7 +18,7 @@ module PagBankSDK
     class Customers < Base
       SECURITY_CODE = /\A[0-9]{3,4}\z/
       SECURITY_CODE_NAMES = [:security_code, 'security_code'].freeze
-      SEARCH_VIA = %i[header query].freeze
+      REFERENCE_ID_LENGTH = 65
       TERM_ENCODINGS = [Encoding::UTF_8, Encoding::US_ASCII].freeze
 
       # https://developer.pagbank.com.br/reference/criar-assinante
@@ -66,21 +66,29 @@ module PagBankSDK
 
       # One page of subscribers matching a document, name or e-mail. It does not prove
       # absence: scan `all` before creating one. The gem does not compare `tax_id`.
-      # `q` is documented as a header:
+      # `q` goes as a header, as documented:
       # https://developer.pagbank.com.br/reference/listar-assinantes
       # [ASSUMPTION https://developer.pagbank.com.br/reference/listar-assinantes]
-      # P-6: `via: :query`. P-18: non-ASCII header and `q` with `offset`/`limit`.
+      # P-18: non-ASCII header and `q` with `offset`/`limit`.
       # TODO: validate in the sandbox before 0.1.0 (docs/DEBITOS.md).
-      def search(term, via: :header, offset: nil, limit: nil, context: {})
-        check_search(term, via)
+      def search(term, offset: nil, limit: nil, context: {})
+        check_term(term)
         check_page(offset, limit)
-        query = { offset:, limit: }
-        headers = {}
-        (via == :header ? headers : query)[:q] = term
-        search_result(@client.request(
-          service: 'customers.search', method: 'GET', endpoint: '/customers',
-          query:, headers:, context:
-        ))
+        search_page('customers.search', context,
+          query: { offset:, limit: }, headers: { q: term })
+      end
+
+      # One page of subscribers with the application's own identifier (not the
+      # subscriber `id`), up to 65 characters. Same limits as `search`.
+      # https://developer.pagbank.com.br/reference/listar-assinantes
+      # [ASSUMPTION https://developer.pagbank.com.br/reference/listar-assinantes]
+      # P-6: not tried; if ignored, other subscribers come back.
+      # TODO: validate in the sandbox before 0.1.0 (docs/DEBITOS.md).
+      def search_by_reference_id(reference_id, offset: nil, limit: nil, context: {})
+        check_reference_id(reference_id)
+        check_page(offset, limit)
+        search_page('customers.search_by_reference_id', context,
+          query: { reference_id:, offset:, limit: })
       end
 
       private
@@ -89,14 +97,25 @@ module PagBankSDK
         paginate('customers', Customer, service:, endpoint: '/customers', context:)
       end
 
+      def search_page(service, context, **request)
+        search_result(@client.request(
+          service:, method: 'GET', endpoint: '/customers', context:, **request,
+        ))
+      end
+
       # The term is personal data: it is never put in the error. An empty one could
       # match everybody, and a line break cannot go in a header.
-      def check_search(term, via)
-        raise ArgumentError, 'via must be :header or :query' unless
-          SEARCH_VIA.include?(via)
+      def check_term(term)
         return if searchable?(term)
 
         raise ArgumentError, 'term must be a non-blank, single-line UTF-8 String'
+      end
+
+      def check_reference_id(value)
+        return if searchable?(value) && value.length <= REFERENCE_ID_LENGTH
+
+        raise ArgumentError,
+          'reference_id must be a non-blank, single-line String of up to 65 characters'
       end
 
       def searchable?(term)
@@ -114,7 +133,7 @@ module PagBankSDK
       # An unexpected body is an error, so that it never reads as "no results".
       def search_result(body)
         items = body['customers'] if body.is_a?(Hash)
-        unless items.is_a?(Array) && items.all?(Hash)
+        unless items.is_a?(Array) && items.all? { |item| Pagination.id?(item) }
           raise InvalidResponse, 'PagBank unreadable response (no customers)'
         end
 

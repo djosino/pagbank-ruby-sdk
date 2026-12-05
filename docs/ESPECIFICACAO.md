@@ -80,7 +80,8 @@ client = PagBankSDK::Client.new(
 | `POST /customers` | `customers.create(payload)` | sim | `billing_info[].card.encrypted`; com `encrypted`, nenhum outro dado de cartão além do `security_code` (P-19) |
 | `PUT /customers/{id}/billing_info` | `customers.update_billing_info(id, items)` | sim | corpo é o **array** |
 | `GET /customers` | `customers.each` / `.all` | não | `offset` (número da página), `limit`; chave `customers`, `result_set.total` |
-| `GET /customers` com `q` | `customers.search(term, via: :header, offset: nil, limit: nil)` | não | uma página, `SearchResult(items, total)`; `via: :header` (documentado) ou `:query` (P-6); `offset` é o número da página |
+| `GET /customers` com `q` | `customers.search(term, offset: nil, limit: nil)` | não | uma página, `SearchResult(items, total)`; `q` vai no header, como documentado; `offset` é o número da página |
+| `GET /customers` com `reference_id` | `customers.search_by_reference_id(reference_id, offset: nil, limit: nil)` | não | uma página, `SearchResult`; query, máx. 65 (P-6) |
 | `POST /subscriptions` | `subscriptions.create(payload)` | sim | `reference_id` (máx. 65), `plan.id`, `customer.id`, `payment_method[]` |
 | `GET /subscriptions` | `subscriptions.each` / `.all` | não | chave `subscriptions`; pagina como `customers` (observado) |
 | `GET /subscriptions/{id}` | `subscriptions.find(id)` | não | campos em `PENDENCIAS-PAGBANK.md`; inexistente: 404 |
@@ -97,11 +98,11 @@ Regras comuns:
   informado que não seja String de 3 ou 4 dígitos levanta `InvalidInput` antes da
   requisição, sem citar o valor. A gem não converte: use `Card.security_code` (§12).
 - Em `customers.search`, o termo precisa ser String UTF-8 não vazia e sem caractere de
-  controle; `via` é `:header` ou `:query`; `offset` é `nil` ou inteiro a partir de 0 e
+  controle (`reference_id`, o mesmo e até 65); `offset` é `nil` ou inteiro a partir de 0 e
   `limit`, `nil` ou inteiro positivo. Fora disso, `ArgumentError` antes da requisição, sem
-  citar o termo. 2xx sem o array `customers` é `InvalidResponse`, nunca resultado vazio;
+  citar o termo. 2xx sem o array `customers`, ou com item sem `id`, é `InvalidResponse`;
   `total` é `nil` quando `result_set.total` não vem como inteiro.
-- `customers.search` devolve uma página: **não prova ausência**. Antes de criar assinante, o
+- `customers.search` e `search_by_reference_id` devolvem uma página: **não prova ausência**. Antes de criar assinante, o
   consumidor varre `customers.all`. A gem não confere `tax_id`; quem compara é o consumidor.
 
 - Payload é um `Hash` com os **nomes da API**, enviado como veio. A gem não renomeia campos.
@@ -158,6 +159,10 @@ levanta `IncompleteListing`; `each` é um Enumerator que levanta no mesmo ponto.
 6. Mais de 500 páginas: levanta.
 7. Chave da lista ausente ou que não é array: levanta.
 8. HTTP não 2xx ou erro de rede em qualquer página: levanta o erro, sem lista parcial.
+9. Mais ids únicos que o total informado: levanta, antes de entregar a página.
+10. Ao terminar, com mais de uma página de itens, reler todas menos a última; ids ou ordem
+    diferentes levantam (registro incluído ou removido durante a varredura desloca as
+    páginas). Reduz a janela de corrida, não a elimina.
 
 `invoices.payments` não tem paginação na documentação: uma requisição, sem `offset` nem
 `limit`. Levanta `IncompleteListing` se `result_set.total` faltar ou for maior que a
@@ -245,7 +250,8 @@ documentar no README.
   inteiro.
 - O termo de busca é apagado com **qualquer tamanho**, sem diferenciar caixa, também na
   forma codificada em URL. Com menos de 4 caracteres, só quando não está colado a outra
-  letra ou dígito.
+  letra ou dígito. Valem também o termo sem os espaços das bordas (o HTTP os remove do
+  header) e, para CPF e CNPJ, as formas com e sem pontuação.
 - O CVV (`security_code`, `cvv`, `cvc`) é apagado com **qualquer tamanho**, em texto ou
   número, inclusive com zeros à esquerda perdidos. Não é apagado dentro de uma sequência
   maior de dígitos, para não destruir valores e ids.

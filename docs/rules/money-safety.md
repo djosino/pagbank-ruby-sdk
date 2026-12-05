@@ -32,6 +32,14 @@
 
 **Como verificar**: `spec/pagbank_sdk/pagination_spec.rb`.
 
+### Não confie só no `total` para dizer que a lista está completa
+
+**Por quê**: revisão do W4: um `total` menor que o recebido encerrava a listagem, e uma remoção durante a varredura pulava um registro com o `total` ainda batendo.
+
+**Como aplicar**: mais ids que o `total` levanta; ao terminar, releia as páginas anteriores e levante se mudaram (§7, itens 9 e 10).
+
+**Como verificar**: `spec/pagbank_sdk/pagination_spec.rb`, grupos "total below the items received" e "listing changed while being read".
+
 ### Trate `offset` como número de página
 
 **Por quê**: a especificação inicial lia como índice de registro; a doc diz "número da página" e o sandbox confirmou (2026-12-05). `offset=100` volta vazio e a lista sai parcial em silêncio.

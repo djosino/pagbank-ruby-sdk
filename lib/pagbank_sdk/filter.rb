@@ -23,6 +23,13 @@ module PagBankSDK
     MINIMUM_SECRET = 4
     # Erased whatever their length.
     CVV_KEYS = %w[security_code cvv cvc].freeze
+    # A search term made only of what a CPF or CNPJ is written with.
+    DOCUMENT = %r{\A[\d./ -]+\z}
+    # By number of digits: CPF and CNPJ.
+    DOCUMENT_MASKS = {
+      11 => [/(...)(...)(...)(..)/, '\1.\2.\3-\4'],
+      14 => [/(..)(...)(...)(....)(..)/, '\1.\2.\3/\4-\5'],
+    }.freeze
 
     def self.sensitive_key?(key)
       name = key.to_s.downcase
@@ -36,7 +43,7 @@ module PagBankSDK
       found = secrets + sensitive_values(request)
       @secrets = found.map(&:to_s).select { |value| value.length >= MINIMUM_SECRET }
                       .uniq.sort_by { |value| -value.length }
-      prepare_patterns(cvv_values(request).uniq, terms.map(&:to_s).reject(&:empty?))
+      prepare_patterns(cvv_values(request).uniq, forms_of(terms))
     end
 
     # Returns a deep copy of parsed JSON.
@@ -100,6 +107,25 @@ module PagBankSDK
 
     def scrub(string)
       @patterns.reduce(string.scrub) { |result, secret| result.gsub(secret, MASK) }
+    end
+
+    def forms_of(terms)
+      terms.flat_map { |term| term_forms(term.to_s) }
+    end
+
+    # As given; without the surrounding spaces, which HTTP drops from a header value;
+    # and, for a CPF or CNPJ, with and without punctuation.
+    def term_forms(term)
+      trimmed = term.strip
+      [term, trimmed, *document_forms(trimmed)].reject(&:empty?).uniq
+    end
+
+    def document_forms(term)
+      return [] unless term.match?(DOCUMENT)
+
+      digits = term.delete('^0-9')
+      pattern, mask = DOCUMENT_MASKS[digits.length]
+      pattern ? [digits, digits.sub(pattern, mask)] : []
     end
 
     # Also URL encoded, as a link in the response would repeat the query string. A
