@@ -13,6 +13,8 @@ module PagBankSDK
       HOSTS = { sandbox: 'https://sandbox.api.pagseguro.com' }.freeze
       TIMEOUTS = { open_timeout: 5, read_timeout: 10, write_timeout: 10 }.freeze
 
+      # TODO: a non-String `public_key` is returned as is; it should raise
+      # InvalidResponse (docs/DEBITOS.md).
       def self.fetch(token:, environment: nil, base_url: nil)
         base = Configuration.resolve_base_url(environment:, base_url:, hosts: HOSTS)
         transport = Transport.new(Configuration.new(token:, base_url: base, **TIMEOUTS))

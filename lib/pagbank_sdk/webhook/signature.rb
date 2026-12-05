@@ -21,6 +21,8 @@ module PagBankSDK
         end
       end
 
+      # TODO: a private EC key is accepted too, hiding a configuration mistake
+      # (docs/DEBITOS.md).
       def self.read_key(public_key)
         return unless public_key.is_a?(String)
 
