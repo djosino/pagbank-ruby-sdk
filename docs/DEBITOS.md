@@ -4,7 +4,7 @@ O que falta e o efeito hoje. Pago o débito, a linha sai no mesmo PR.
 
 | Débito | Efeito | Onde resolve |
 |---|---|---|
-| Rules de paginação e de 2xx no cancelamento e no estorno citam specs que ainda não existem | nada impede a violação até o código chegar | W4 e W5 de [`WORKFLOWS.md`](WORKFLOWS.md) |
+| Rule de 2xx no cancelamento e no estorno cita specs que ainda não existem | nada impede a violação até o código chegar | W5 de [`WORKFLOWS.md`](WORKFLOWS.md) |
 | Premissas da API não testadas no sandbox | a especificação pode estar errada | [`PENDENCIAS-PAGBANK.md`](PENDENCIAS-PAGBANK.md). Paginação confirmada só no sandbox; teto de `limit` desconhecido |
 | Workflow de release nunca rodou | `release.yml` sem prova real | primeiro release ([`CONFIGURACAO-GITHUB.md`](CONFIGURACAO-GITHUB.md)) |
 | TODO: confirmar `resource.current_invoice.payments` em payload real (P-16) | `initial_payment_approved?` pode devolver sempre `false` | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
@@ -17,4 +17,5 @@ O que falta e o efeito hoje. Pago o débito, a linha sai no mesmo PR.
 | TODO: validar `security_code` como String (P-2) | assinante e troca de cartão podem ser recusados | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
 | TODO: validar o corpo da troca de cartão como array (P-7) | `update_billing_info` pode ser recusado | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
 | TODO: validar `public_keys.create` (P-8, P-15) | rotação desconhecida; o `PUT` sem corpo pode ser recusado | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
-| TODO: validar `security_code` junto de `encrypted` (P-18) | assinante e troca de cartão podem ser recusados | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
+| TODO: validar a busca de assinantes (P-6, P-18) | `via: :query` pode ser ignorado e devolver outros assinantes; termo com acento no header pode não ser encontrado | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
+| TODO: validar `security_code` junto de `encrypted` (P-19) | assinante e troca de cartão podem ser recusados | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |

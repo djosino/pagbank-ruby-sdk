@@ -30,8 +30,8 @@ A interface e o comportamento esperados estão na
 
 Já existem o cliente, o transporte, os erros, o filtro, a chave de idempotência, os objetos
 de leitura, os status, a normalização do CVV, o webhook, o Connect, a criação de planos e
-assinantes, a troca de cartão e a chave pública; listagens, assinaturas, faturas,
-pagamentos e estorno ainda não.
+assinantes, a listagem e a busca de assinantes, a troca de cartão e a chave pública;
+assinaturas, faturas, pagamentos e estorno ainda não.
 
 ```ruby
 client = PagBankSDK::Client.new(
@@ -89,8 +89,32 @@ client.customers.update_billing_info( # o segundo argumento é o Array
 - Recusa levanta `PagBankSDK::ValidationError`; `error.fields` traz os campos recusados
   (`address`, `phones`...), para a aplicação montar a mensagem.
 - Qualquer 2xx na troca de cartão é sucesso; o `Customer` retornado pode vir vazio.
-- Pontos ainda não confirmados no sandbox: P-2, P-7, P-8, P-15, P-17 e P-18 em
+- Pontos ainda não confirmados no sandbox: P-2, P-7, P-8, P-15, P-17 e P-19 em
   [pendências](docs/PENDENCIAS-PAGBANK.md).
+
+## Listar e buscar assinantes
+
+```ruby
+client.customers.all                     # Array com todos, ou erro
+client.customers.each { |customer| }     # página a página; sem bloco, um Enumerator
+
+result = client.customers.search(tax_id) # via: :header (padrão) ou :query
+result.items # só uma página
+result.total # result_set.total, ou nil
+```
+
+- `all` devolve a lista **inteira** ou levanta: `PagBankSDK::IncompleteListing` quando não
+  dá para garantir que está completa, ou o erro da requisição que falhou.
+- `each` entrega as páginas anteriores antes de levantar no mesmo ponto: não conclua
+  ausência nem apague nada antes de ele terminar sem erro.
+- **`search` não prova ausência**: devolve uma única página. Antes de criar um assinante,
+  varra `customers.all`. A gem não compara `tax_id`; compare na sua aplicação.
+- Resultado vazio é `items` vazio; falha da API levanta erro.
+- O termo (CPF/CNPJ, nome ou e-mail) não vai ao `on_request` nem à mensagem de erro, e é
+  apagado do que a API repetir, com qualquer tamanho. Um termo muito curto também mascara
+  palavras soltas iguais a ele.
+- `via: :query` e o termo com acento no header ainda não foram confirmados
+  ([P-6 e P-18](docs/PENDENCIAS-PAGBANK.md)). Prefira buscar pelo documento.
 
 ## Webhook
 

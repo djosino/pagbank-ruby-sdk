@@ -1,7 +1,11 @@
 # frozen_string_literal: true
 
 # https://developer.pagbank.com.br/reference/criar-assinante
+# https://developer.pagbank.com.br/reference/listar-assinantes
 # https://developer.pagbank.com.br/reference/alterar-dados-de-pagamento-do-assinante
+require 'json'
+require 'uri'
+
 RSpec.describe PagBankSDK::Resources::Customers do
   let(:id) { 'CUST_00000000-0000-0000-0000-000000000000' }
   let(:fixture) { File.read(RepoRoot.fixture('customer.json')) }
@@ -256,6 +260,170 @@ RSpec.describe PagBankSDK::Resources::Customers do
         expect(error.fields).to eq(['address'])
       }
       expect_no_card_data
+    end
+  end
+
+  describe 'listing' do
+    let(:url) { "#{ClientHelpers::BASE}/customers?limit=100&offset=0" }
+    let(:body) { "{\"result_set\":{\"total\":1},\"customers\":[#{fixture}]}" }
+
+    it 'returns Customer objects and keeps personal data out of the hook' do
+      stub_request(:get, url).to_return(body:)
+
+      customers = client.customers.all(context: { local_id: 7 })
+
+      expect(customers).to all(be_a(PagBankSDK::Customer))
+      expect(customers.map(&:tax_id)).to eq(['12345678909'])
+      expect(entries.last).to include(
+        service: 'customers.all', method: 'GET', endpoint: '/customers',
+        path: '/customers', context: { local_id: 7 }
+      )
+      expect(entries.inspect).not_to include('12345678909', 'assinante@example.com')
+    end
+
+    it 'names the service each' do
+      stub_request(:get, url).to_return(body:)
+
+      client.customers.each { |customer| expect(customer.id).to eq(id) }
+
+      expect(entries.last).to include(service: 'customers.each')
+    end
+  end
+
+  describe '#search' do
+    let(:url) { "#{ClientHelpers::BASE}/customers" }
+    let(:found) { "{\"result_set\":{\"total\":9},\"customers\":[#{fixture}]}" }
+
+    it 'sends q as a header by default and returns one page with the total' do
+      stub = stub_request(:get, url).with(headers: { 'q' => '12345678909' })
+                                    .to_return(body: found)
+
+      result = client.customers.search('12345678909')
+
+      expect(result).to be_a(PagBankSDK::SearchResult)
+      expect(result.items.map(&:id)).to eq([id])
+      expect(result.total).to eq(9)
+      expect(stub).to have_been_requested.once
+      expect(entries.last).to include(
+        service: 'customers.search', endpoint: '/customers', path: '/customers',
+      )
+      expect(entries.inspect).not_to include('12345678909')
+    end
+
+    it 'sends q in the query string with via: :query' do
+      stub = stub_request(:get, url)
+             .with(query: { 'q' => 'assinante@example.com' }) do |request|
+               !request.headers.key?('Q')
+             end
+             .to_return(body: found)
+
+      client.customers.search('assinante@example.com', via: :query)
+
+      expect(stub).to have_been_requested
+      expect(entries.last).to include(path: '/customers')
+      expect(entries.inspect).not_to include('assinante', 'q=')
+    end
+
+    it 'sends offset as the page number, and limit, only when given' do
+      stub = stub_request(:get, "#{url}?offset=1&limit=2").to_return(body: found)
+
+      client.customers.search('Fulano', offset: 1, limit: 2)
+
+      expect(stub).to have_been_requested
+    end
+
+    it 'returns an empty result without a total' do
+      stub_request(:get, url).to_return(body: '{"customers":[]}')
+
+      expect(client.customers.search('Fulano'))
+        .to have_attributes(items: [], total: nil)
+    end
+
+    ['{}', '[]', '{"customers":null}', '{"customers":["x"]}', '<html>']
+      .each do |body|
+        it "raises instead of reading #{body} as no results" do
+          stub_request(:get, url).to_return(body:)
+
+          expect { client.customers.search('Fulano') }
+            .to raise_error(PagBankSDK::InvalidResponse)
+        end
+      end
+
+    it 'raises the typed error of a failure' do
+      stub_request(:get, url).to_return(status: 500, body: '')
+
+      expect { client.customers.search('Fulano') }
+        .to raise_error(PagBankSDK::ServerError)
+    end
+
+    [nil, '', '  ', 123, "a\nb", "Ana\r", "\xFF", 'Ana'.b].each do |term|
+      it "refuses the term #{term.inspect} before any request" do
+        expect { client.customers.search(term) }.to raise_error(
+          ArgumentError, 'term must be a non-blank, single-line UTF-8 String'
+        )
+        expect(a_request(:any, //)).not_to have_been_made
+      end
+    end
+
+    [{ via: :body }, { via: 'header' }, { offset: -1 }, { offset: '1' }, { limit: 0 },
+     { limit: 1.5 }].each do |options|
+      it "refuses #{options} before any request" do
+        expect { client.customers.search('Fulano', **options) }
+          .to raise_error(ArgumentError)
+        expect(a_request(:any, //)).not_to have_been_made
+      end
+    end
+
+    # The API repeats the term in free text, under another key, as a number and in a
+    # link.
+    def echo(term, number: nil)
+      JSON.generate(
+        error_messages: [{ code: '400', description: "busca '#{term}' recusada" }],
+        searched: term, upper: term.upcase, number:,
+        link: "/customers?q=#{URI.encode_www_form_component(term)}&x=1",
+        other: 'Anatomia 4700'
+      )
+    end
+
+    terms = ['Zé', 'Ana', 'W', '047', 'João Teste', 'a+b@example.com']
+
+    %i[header query].each do |via|
+      terms.each do |term|
+        it "erases #{term.inspect} sent via #{via} from the hook and the error" do
+          number = Integer(term, 10, exception: false)
+          stub_request(:get, /customers/)
+            .to_return(status: 400, body: echo(term, number:))
+
+          error = capture_error { client.customers.search(term, via:) }
+
+          entry = entries.last
+          body = entry[:response_body]
+          expect(error.message).to include("busca '[FILTERED]' recusada")
+          expect(error.body).to eq(body)
+          expect(body.values_at('searched', 'upper'))
+            .to eq(['[FILTERED]', '[FILTERED]'])
+          expect(body['link']).to eq('/customers?q=[FILTERED]&x=1')
+          expect(body['number']).to eq(number && '[FILTERED]')
+          expect(entry).to include(path: '/customers', endpoint: '/customers')
+        end
+      end
+    end
+
+    it 'erases a short term only as a whole word' do
+      stub_request(:get, url).to_return(status: 400, body: echo('Ana'))
+
+      capture_error { client.customers.search('Ana') }
+
+      expect(entries.last[:response_body]['other']).to eq('Anatomia 4700')
+    end
+
+    it 'keeps the term out of a network error' do
+      stub_request(:get, /customers/).to_timeout
+
+      error = capture_error { client.customers.search('Ana', via: :query) }
+
+      expect([error.message, error.cause, entries.inspect].inspect)
+        .not_to include('Ana')
     end
   end
 end
