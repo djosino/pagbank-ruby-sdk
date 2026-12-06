@@ -13,6 +13,8 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões em
   `public_key_for`.
 - `Connect#challenge`: resposta inutilizável gera erro com `status`, e o `on_request`
   registra o `error_message` em vez de sucesso.
+- `Webhook.fetch_public_key`: `public_key` que não seja String levanta `InvalidResponse`.
+- `Webhook.valid_signature?`: chave EC privada como `public_key` devolve `false`.
 
 ### Adicionado
 
