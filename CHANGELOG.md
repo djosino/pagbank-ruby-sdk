@@ -53,6 +53,9 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões em
   `reference_id`, o `result_set.total` do PagBank conta todos os assinantes, não os
   encontrados (no sandbox, 10 com 1 item; D-8), e a gem o repassava como se fosse a
   quantidade de achados. Conte `items`. `customers.search` continua devolvendo o total.
+- Documentação: especificação, pendências, referências e workflows descrevem o contrato da
+  gem e o comportamento observado (ambiente e data), sem depender de uma aplicação
+  específica. Nenhum comportamento da gem mudou.
 
 ### Adicionado
 
