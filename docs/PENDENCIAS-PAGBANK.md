@@ -15,7 +15,7 @@ O que não der para validar por requisição segue a documentação oficial.
 | D-5 | Primeira cobrança | evento `subscription.initial` | chega também com `OVERDUE` + `DENIED`; só `ACTIVE` + `APPROVED` confirma |
 | D-6 | `offset` nas listagens | "Número da página que deseja consultar [...] igual ou maior que zero, representando o deslocamento da página desejada" | confirma o **número da página**, a partir de 0: com `limit=2`, `offset=1` traz o 3º e o 4º itens (sandbox, 2026-12-05) |
 | D-7 | `result_set` | `total` documentado em assinantes e pagamentos da fatura | `customers` e `subscriptions` enviam `total`, `offset`, `limit`; `invoices` e `payments` só `total` (sandbox, 2026-12-05) |
-| D-8 | `total` da busca por `reference_id` | `result_set.total` da listagem de assinantes | com `reference_id` o `total` vem sem filtro: 10, com 1 item (sandbox, 2026-12-06) |
+| D-8 | `total` da busca por `reference_id` | `result_set.total` da listagem de assinantes | com `reference_id` o `total` vem sem filtro: 10, com 1 item (sandbox, 2026-12-06). A gem devolve `total` sempre `nil` em `search_by_reference_id`, sem repassar o número (issue #53) |
 | D-9 | Chave de idempotência | a chave evita repetição | repetir a mesma chave e o mesmo corpo criou **outro** plano e **outra** assinatura (as duas com o mesmo `reference_id`, que também não é único). Em assinantes, estorno e cancelamento a segunda chamada foi recusada por regra de negócio (409 de `tax_id` repetido, 400 "já estornado", 409 de status final), sem erro de chave em uso. Quatro threads simultâneas com a mesma chave e o mesmo corpo criaram **quatro** assinaturas (sandbox, 2026-12-06) |
 | D-10 | Termo com acento em `q` | `q` filtra assinantes | `José` (UTF-8 ou NFD) não acha o assinante `José Sintético Teste`; `Jose` acha; em ISO-8859-1 o sandbox responde 403. A gem remove as marcas de acento latinas do termo antes de enviar, e `José` passou a achar (2026-12-06) |
 
@@ -35,6 +35,7 @@ O que não der para validar por requisição segue a documentação oficial.
 | P-16 | Pagamento no `subscription.initial` | lê `resource.current_invoice.payments[].status` | o exemplo da página de webhooks não traz `current_invoice`; confirmar o caminho em um payload real |
 | P-21 | Assinatura recém-criada na listagem | `subscriptions.create_or_find` presume que uma assinatura cuja criação deu erro aparece em `GET /subscriptions` com `reference_id` e `customer.id`; observado no sandbox (2026-12-06): depois de um timeout de leitura em que o servidor criou, a primeira listagem seguinte já a trazia | a página `listar-assinaturas` não fala de atraso; confirmar em produção |
 | P-22 | Filtro `reference_id` em `GET /subscriptions` e `GET /plans` | `subscriptions.create_or_find` usa o filtro, pagina e compara por igualdade exata na gem | a página descreve o parâmetro como "destinado a clientes que tiveram seus dados importados". Observado no sandbox (2026-12-06): vale para assinaturas e planos criados pela API, casa por trecho, diferencia caixa, devolve qualquer status e traz o `result_set.total` filtrado; confirmar em produção |
+| P-23 | `total` da busca com `q` | `customers.search` repassa o `result_set.total` como quantidade de achados: no sandbox (2026-12-06) veio filtrado, mas só com resultados de uma página | com o token do sandbox, um termo que case com mais registros que o `limit` (por exemplo `limit=2` e um trecho de nome comum a 3 ou mais assinantes sintéticos): o `total` deve ser igual à soma de `items` de todas as páginas (`offset` 0, 1... até a vazia) e menor que o `total` de `GET /customers` sem filtro. Se não for, `search` passa a devolver `nil`, como em D-8 |
 | P-20 | Campos de `GET /subscriptions/{id}` e de `GET /subscriptions` | lê `id`, `reference_id`, `status`, `customer.id`, `next_invoice_at`, `created_at`; chave `subscriptions` | `consultar-assinatura` e `listar-assinaturas` não têm schema de resposta nem paginação; nomes observados só no sandbox |
 
 ## Webhook na documentação (2026-12-05)
@@ -151,6 +152,7 @@ Segue aberto, com o motivo:
 | Pendências | O que falta para validar |
 |---|---|
 | P-3 | mais de 100 registros no sandbox |
+| P-23 | leitura no sandbox com o token do mantenedor (agentes não leem `.env` nem chamam a API) |
 | P-10 (chave) | escopo do token para `type=webhook` |
 | P-8 (criação), P-15 | `PUT /public-keys`: pode rotacionar a chave do sandbox; só com autorização à parte |
 | P-11 | Connect: chave privada e credenciais; o `AGENTS.md` proíbe agentes de ler chaves |

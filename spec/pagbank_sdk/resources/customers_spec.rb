@@ -518,6 +518,26 @@ RSpec.describe PagBankSDK::Resources::Customers do
       )
     end
 
+    # D-8: with reference_id the sandbox sent total 10 with 1 item, the unfiltered
+    # count of every subscriber.
+    it 'returns no total, as result_set.total ignores the filter' do
+      stub_request(:get, "#{url}?reference_id=ref-1")
+        .to_return(body: "{\"result_set\":{\"total\":10},\"customers\":[#{fixture}]}")
+
+      result = client.customers.search_by_reference_id('ref-1')
+
+      expect(result).to have_attributes(total: nil)
+      expect(result.items.map(&:id)).to eq([id])
+    end
+
+    it 'still raises instead of reading an unexpected body as no results' do
+      stub_request(:get, "#{url}?reference_id=ref-1")
+        .to_return(body: '{"result_set":{"total":10}}')
+
+      expect { client.customers.search_by_reference_id('ref-1') }
+        .to raise_error(PagBankSDK::InvalidResponse)
+    end
+
     it 'accepts 65 characters' do
       stub = stub_request(:get, url).with(query: { 'reference_id' => 'a' * 65 })
                                     .to_return(body: '{"customers":[]}')
