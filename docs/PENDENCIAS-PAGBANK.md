@@ -164,7 +164,7 @@ nenhuma assinatura criada. Páginas lidas no mesmo dia: `criar-plano`, `listar-p
 - **Plano `INACTIVE` em `POST /subscriptions`.** 422, `error` `inactivated_plan`,
   `parameter_name` nulo ("Its plan has been inactivated. Please check other plans in
   use."), e nenhuma assinatura criada (a listagem pelo `reference_id` dela deu 0). A gem
-  levanta esse 422 como `PagBankSDK::Error` (sem subclasse). `PUT /plans/{id}/inactivate`
+  levanta esse 422 como `PagBankSDK::Error` (sem subclasse; issue #66). `PUT /plans/{id}/inactivate`
   respondeu 2xx com corpo vazio (a página mostra `{}`).
 - **Conferência do corpo.** Resposta do `POST` e itens da listagem têm `amount`,
   `created_at`, `editable`, `id`, `interval`, `links`, `name`, `payment_method`,
@@ -186,7 +186,7 @@ nenhuma assinatura criada. Páginas lidas no mesmo dia: `criar-plano`, `listar-p
   `reference_id`, e não o plano sem ele (nas assinaturas o filtro vazio devolve tudo). Não
   há como reconciliar esse plano: o `name` repete e nenhum filtro o isola.
 
-Segue aberto, com o motivo: produção (nada testado lá); `PUT /plans/{id}/activate` (o link
+Segue aberto (issue #67), com o motivo: produção (nada testado lá); `PUT /plans/{id}/activate` (o link
 aparece, a página não foi lida nem chamada); `PUT` em plano com `editable` `false` (não
 criado nesta rodada); plano criado fora da API (painel ou importação) com `.` ou outro
 caractere recusado no `POST`, que o filtro não acharia sem erro (não há como criar pela
