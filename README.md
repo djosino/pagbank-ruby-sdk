@@ -223,8 +223,10 @@ rescue PagBankSDK::NetworkError, PagBankSDK::ServerError, PagBankSDK::InvalidRes
 end
 ```
 
-- `create_or_find` exige `reference_id` e `customer.id` no payload. Lista **todas** as
-  assinaturas e compara o `reference_id` por igualdade exata, com qualquer status: uma
+- `create_or_find` exige `reference_id` e `customer.id` no payload. Pede ao PagBank as
+  assinaturas filtradas por `reference_id` (todas as páginas) e compara o `reference_id`
+  por igualdade exata, com qualquer status: o filtro casa por **trecho** e diferencia
+  maiúsculas, então a gem ignora o que não for igual. Uma
   `CANCELED` com o mesmo `reference_id` também conta, então use um `reference_id` novo
   para uma nova assinatura do mesmo assinante, ou `create`.
 - Nenhuma achada: cria, com a mesma chave. Uma, do mesmo `customer.id`: devolve a
@@ -236,7 +238,12 @@ end
 - **Não protege chamadas simultâneas** com o mesmo `reference_id`: as duas listagens veem
   zero e as duas criam. Serialize por `reference_id` (lock, fila ou índice único no seu
   banco).
-- Custa uma listagem completa por chamada (até 500 páginas): use no caminho de retentativa.
+- O PagBank recusa `reference_id` com espaço, acento ou símbolos como `:`, `/`, `+`, `&` e
+  `#`, tanto na criação quanto no filtro (400, nada é criado); `.`, `_` e `-` passam.
+- Custa uma listagem filtrada por chamada, normalmente uma requisição: use no caminho de
+  retentativa. No sandbox o filtro trouxe, para cada `reference_id`, as mesmas assinaturas
+  da listagem completa (P-22); a página oficial descreve o parâmetro como destinado a dados
+  importados e produção não foi testada.
 - No sandbox, uma assinatura criada enquanto a gem desistia por timeout já aparecia na
   listagem seguinte (P-21). Produção não foi testada; se a listagem demorar a mostrá-la, o
   mesmo risco de duplicar vale.

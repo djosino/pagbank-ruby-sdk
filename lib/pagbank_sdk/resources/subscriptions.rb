@@ -31,9 +31,10 @@ module PagBankSDK
       end
 
       # The path to take when a creation may already have happened (a NetworkError, a
-      # ServerError or an InvalidResponse in `create`): lists every subscription and
-      # creates only if none carries the payload's `reference_id`. The PagBank key does
-      # not deduplicate and the `reference_id` is not unique (D-9).
+      # ServerError or an InvalidResponse in `create`): lists the subscriptions the
+      # `reference_id` filter returns, all of its pages, and creates only if none of
+      # them carries the payload's `reference_id`. The PagBank key does not deduplicate
+      # and the `reference_id` is not unique (D-9).
       # - none found: creates, with the same key as `create`;
       # - one found, of the same `customer.id` (any status): returns it with
       #   `created?` false and sends nothing;
@@ -45,15 +46,19 @@ module PagBankSDK
       # P-21, observed in the sandbox: a subscription created while the client gave up
       # (timeout) showed in the first listing afterwards, a few seconds later. The page
       # says nothing about it.
-      # TODO: confirm in production before 0.1.0 (docs/DEBITOS.md).
+      # P-22, observed in the sandbox: the filter returns every subscription whose
+      # reference_id contains the value (case sensitive, any status), with the filtered
+      # `total`; the match here is exact, so the extra ones are ignored. The page
+      # describes the parameter as meant for imported data.
+      # TODO: confirm P-21 and P-22 in production before 0.1.0 (docs/DEBITOS.md).
       def create_or_find(payload, idempotency: nil, idempotency_key: nil, context: {})
         check_payload(payload, Hash)
         key = resolve_key(idempotency, idempotency_key)
         sent = as_sent(payload)
         check_cards(sent)
         reference_id, customer_id = reconciliation_target(sent)
-        found = list('subscriptions.reconcile', context)
-                .select { |subscription| subscription.reference_id == reference_id }
+        found = list('subscriptions.reconcile', context, filter: { reference_id: })
+                .to_a.select { |subscription| subscription.reference_id == reference_id }
         if found.empty?
           return SubscriptionResult.new(subscription: post(payload, key, context),
             created: true)
@@ -163,9 +168,9 @@ module PagBankSDK
         )
       end
 
-      def list(service, context)
+      def list(service, context, filter: {})
         paginate('subscriptions', Subscription,
-          service:, endpoint: '/subscriptions', context:)
+          service:, endpoint: '/subscriptions', context:, filter:)
       end
 
       def check_cards(sent)

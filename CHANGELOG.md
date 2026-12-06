@@ -29,6 +29,11 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões em
 
 ### Alterado
 
+- `client.subscriptions.create_or_find` passa a pedir `GET /subscriptions?reference_id=` em
+  vez de listar todas as assinaturas: normalmente uma requisição em vez de uma por página
+  de 100. A comparação continua exata e feita na gem, porque o filtro do PagBank casa por
+  trecho e diferencia caixa; a paginação e a conferência com o `total` são as mesmas.
+  Validado no sandbox contra a listagem completa (P-22); produção não testada.
 - `client.customers.search` remove as marcas de acento do termo antes de enviar: o sandbox
   não acha `José`, mas acha `Jose`. O termo digitado e o enviado são apagados do
   `on_request` e dos erros.

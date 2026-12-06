@@ -34,7 +34,7 @@ O que não der para validar por requisição segue a documentação oficial.
 | P-15 | `Content-Type` em `PUT` sem corpo | a gem não define; no Ruby 3.3 o `net/http` acrescenta `application/x-www-form-urlencoded` | se `public_keys.create` (W8) é aceito assim; o cancelamento foi aceito no sandbox (2026-12-05) |
 | P-16 | Pagamento no `subscription.initial` | lê `resource.current_invoice.payments[].status` | o exemplo da página de webhooks não traz `current_invoice`; confirmar o caminho em um payload real |
 | P-21 | Assinatura recém-criada na listagem | `subscriptions.create_or_find` presume que uma assinatura cuja criação deu erro aparece em `GET /subscriptions` com `reference_id` e `customer.id`; observado no sandbox (2026-12-06): depois de um timeout de leitura em que o servidor criou, a primeira listagem seguinte já a trazia | a página `listar-assinaturas` não fala de atraso; confirmar em produção |
-| P-22 | Filtro `reference_id` em `GET /subscriptions` | a gem não usa: lista tudo e filtra na gem (`create_or_find`) | a página lista o parâmetro `reference_id` ("destinado a clientes que tiveram seus dados importados"). No sandbox (2026-12-06) ele filtrou assinaturas criadas pela API e o `result_set.total` veio filtrado (1 e 0), ao contrário do D-8. Decidir se `create_or_find` passa a usar o filtro (uma requisição em vez de até 500 páginas); falta saber se vale em produção e para assinaturas que não foram importadas |
+| P-22 | Filtro `reference_id` em `GET /subscriptions` e `GET /plans` | `subscriptions.create_or_find` usa o filtro, pagina e compara por igualdade exata na gem | a página descreve o parâmetro como "destinado a clientes que tiveram seus dados importados". Observado no sandbox (2026-12-06): vale para assinaturas e planos criados pela API, casa por trecho, diferencia caixa, devolve qualquer status e traz o `result_set.total` filtrado; confirmar em produção |
 | P-20 | Campos de `GET /subscriptions/{id}` e de `GET /subscriptions` | lê `id`, `reference_id`, `status`, `customer.id`, `next_invoice_at`, `created_at`; chave `subscriptions` | `consultar-assinatura` e `listar-assinaturas` não têm schema de resposta nem paginação; nomes observados só no sandbox |
 
 ## Webhook na documentação (2026-12-05)
@@ -111,7 +111,24 @@ assinaturas criadas foram canceladas (7):
 - Quatro `create_or_find` simultâneos (threads) com o mesmo `reference_id` e a mesma chave:
   as quatro listagens viram zero e as quatro criaram. O `create_or_find` seguinte levantou
   `AmbiguousSubscription` com os quatro ids.
-- `GET /subscriptions?reference_id=`: filtra e o `total` vem filtrado (P-22).
+- `GET /subscriptions?reference_id=` (P-22): para cada um dos 13 `reference_id` do sandbox, o
+  filtro devolveu exatamente as assinaturas da listagem completa, com `total` filtrado
+  (1, 2 e 4); com `limit=2`, `offset` 0 e 1 trouxeram 2 + 2 e o 2 veio vazio, sem repetir.
+  Casa por **trecho** (o valor sem a primeira ou sem a última letra, ou só `p21-c-`,
+  trouxe as mesmas 4), diferencia caixa, devolve `CANCELED` e, com o valor vazio, devolve
+  tudo (17). Espaço, `%`, `&`, `+`, `/`, `:`, `#` e acento dão 400 ("letras, números e
+  pontuação básica, sem espaço"); `.`, `_` e `-` passam. O `POST /subscriptions` recusa o
+  mesmo conjunto, com a mesma mensagem e antes de criar. Valor de 66 caracteres: 0 itens,
+  sem erro.
+
+Planos (2026-12-06, sandbox, 9 planos criados e inativados; plano não tem exclusão): o
+`reference_id` é opcional, volta na resposta e **não é único** (mesma chave e mesmo corpo
+deram 3 planos com o mesmo `reference_id`; 4 threads deram 4). `GET /plans` existe: chave
+`plans`, `result_set` com `total`, `offset` e `limit`, filtro `reference_id` com as mesmas
+regras das assinaturas (trecho, caixa, 400 com espaço), e devolve também `INACTIVE`. Com
+`read_timeout` curto o `POST` deu `NetworkError`, o servidor criou e o plano já aparecia
+na consulta seguinte. Plano sem `reference_id` não tem o que reconciliar (o `name` também
+repete). A gem não oferece proteção para planos (`ESPECIFICACAO.md` §5).
 
 Segue aberto, com o motivo:
 
