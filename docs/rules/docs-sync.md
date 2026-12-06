@@ -19,3 +19,11 @@
 Se nada mudar para o consumidor, diga no PR: "documentação: sem mudança — motivo".
 
 **Como verificar**: checklist do template de PR; `spec/conventions/docs_spec.rb` (links e caminhos do `AGENTS.md`).
+
+### Descreva o contrato da gem, não uma aplicação que a usa
+
+**Por quê**: a gem nasceu para uma aplicação e a documentação herdou comparações com ela ("o log atual", "na adoção pelo checkout", "confirmado pela aplicação"). A gem é multiaplicação: quem não conhece aquela aplicação não entende a frase, e o fato observado parece depender dela (issue #8).
+
+**Como aplicar**: em `docs/`, nos `.md` da raiz e no template de PR, escreva o que a gem faz e o que quem a usa precisa fazer ("aplicação que usa a gem", "consumidor", "quem chama"). Fato observado leva ambiente e data, não a aplicação que o viu. Comparação com o comportamento de uma aplicação anterior não entra; se ela for a única fonte de um comportamento, registre o comportamento em `docs/PENDENCIAS-PAGBANK.md` antes de cortá-la. Planejamento de adoção fica no tracker da aplicação.
+
+**Como verificar**: `spec/conventions/docs_spec.rb` ("consumer-neutral wording") recusa as formas usadas antes desta rule, inclusive dentro de blocos de código.

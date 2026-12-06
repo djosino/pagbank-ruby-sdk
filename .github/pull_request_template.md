@@ -4,7 +4,7 @@
 
 ## Fonte
 
-<!-- URL da documentação do PagBank ou comportamento observado (sandbox, app consumidor)
+<!-- URL da documentação do PagBank ou comportamento observado (sandbox ou produção, com data)
      que sustenta cada comportamento novo. Pontos sem confirmação: marque `[ASSUMPTION]`
      e registre em `docs/PENDENCIAS-PAGBANK.md`. -->
 

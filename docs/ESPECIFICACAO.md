@@ -6,9 +6,9 @@ PagBank. Fontes em [`REFERENCIAS.md`](REFERENCIAS.md); o que não está confirma
 
 ## 1. Escopo
 
-Regra de bolso: **muda quando o PagBank muda → gem; muda quando o negócio muda → app.**
+Regra de bolso: **muda quando o PagBank muda → gem; muda quando o negócio muda → aplicação que usa a gem.**
 
-| Gem | Consumidor |
+| Gem | Aplicação que usa a gem |
 |---|---|
 | Transporte HTTP, timeouts, base URL | De onde vêm token e URL (credentials) |
 | `Authorization`, `idempotency-key` e geração da chave | Namespace UUID e partes que compõem a chave |
@@ -255,13 +255,11 @@ documentar no README.
 
 - `service`: nome do recurso e método (`"customers.create"`). `endpoint`: caminho **modelo**
   (`/subscriptions/{id}/cancel`); o caminho real vai em `path:`. O consumidor mapeia para as
-  próprias colunas e decide o que grava (o app atual não registra os `GET`).
+  próprias colunas e decide o que grava.
 - Casamento de chave **parcial** e sem caixa para `encrypted`, `security_code`, `token`,
   `secret`, `password`, `challenge`, `cvv`, `cvc`, `card_number`, `cpf`, `tax_id`, `email`;
   `passw`, `_key`, `crypt`, `salt`, `certificate`, `otp`, `ssn`; exato para os demais
   (`name`, `number`, ...).
-- Máscara mais ampla que a do log atual do app (nome, telefone, nascimento, endereço):
-  mudança intencional, a registrar na adoção.
 - Dados **já filtrados**, em cópia; exceção do gancho vira `logger.warn`, nunca sobe.
 - `endpoint` e `path` nunca levam query string; o termo de busca nunca é registrado, nem em
   `error_message` (mensagens de rede são montadas sem a URL completa).
@@ -375,8 +373,7 @@ connect.challenge(context: {})   # => Data(:access_token, :challenge) já decifr
 
 - `PagBankSDK::Card.security_code(raw)`: só dígitos, zeros à esquerda até 3; Amex mantém 4.
   Resultado é String (nunca `to_i`). Vazio ou sem dígito levanta `PagBankSDK::InvalidInput`.
-  **Muda o comportamento:** o app só testa se o campo está em branco, então `"abc"` hoje vai
-  como `000` e o PagBank recusa com mensagem. Na adoção pelo checkout o app precisa tratar o erro.
+  `"abc"` não vira `000`: levanta antes da requisição, e quem chama trata o erro.
 
 ## 13. Critérios de aceite da 0.1.0
 
