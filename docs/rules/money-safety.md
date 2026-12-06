@@ -10,11 +10,11 @@
 
 ### Não presuma que o PagBank deduplica a chave de idempotência
 
-**Por quê**: no sandbox, a mesma chave e o mesmo corpo em `POST /plans` criaram dois planos (D-9); a premissa de que a chave basta vinha só da documentação.
+**Por quê**: no sandbox, a mesma chave e o mesmo corpo criaram dois planos e duas assinaturas, ambas com o mesmo `reference_id` (D-9). A premissa de que a chave basta vinha só da documentação.
 
-**Como aplicar**: a gem derive a chave igual, mas o consumidor reconcilia antes de repetir uma escrita (README, "Idempotência"). Endpoint sem prova por requisição não ganha a promessa de deduplicação.
+**Como aplicar**: a gem deriva a chave igual, mas o consumidor reconcilia antes de repetir uma escrita (README, "Idempotência"). Não escreva que a chave "evita" duplicidade; o que protege assinante, estorno e cancelamento é a regra de negócio do PagBank.
 
-**Como verificar**: revisão do PR confere `docs/PENDENCIAS-PAGBANK.md` (D-9, P-9); sem spec, a prova depende do sandbox.
+**Como verificar**: revisão do PR confere `docs/PENDENCIAS-PAGBANK.md` (D-9); sem spec, a prova depende do sandbox.
 
 ### Nunca repita requisição automaticamente
 

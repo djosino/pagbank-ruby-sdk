@@ -29,16 +29,18 @@ module PagBankSDK
     # check:    receives the payload as it will be sent and raises to refuse it
     # read:     receives the body of a successful response and returns the value; a
     #           PagBankSDK::Error raised there gets the status and reaches the hook
+    # terms:    search terms as the caller typed them, erased like the `q` that was sent
+    #           (the two differ when the caller's term was changed before sending)
     #
     # Returns the parsed body (nil when `expect: :any` and there is nothing to read),
     # or what `read` returned.
     def call(service:, method:, endpoint:, params: {}, query: {}, headers: {},
       payload: nil, idempotency_key: nil, expect: :json, context: {}, check: nil,
-      read: nil)
+      read: nil, terms: [])
       path = expand(endpoint, params)
       body, sent = encode(payload)
       check&.call(sent)
-      filter = build_filter(sent, query, headers)
+      filter = build_filter(sent, query, headers, terms)
       entry = { service:, method:, endpoint:, path:, request_payload: filter.call(sent),
                 response_status: nil, response_body: nil, error_message: nil,
                 idempotency_key:, context: }
@@ -96,9 +98,10 @@ module PagBankSDK
       raise InvalidInput.new('payload cannot be encoded as JSON'), cause: nil
     end
 
-    def build_filter(sent, query, headers)
+    def build_filter(sent, query, headers, typed_terms)
       # `q` is the subscriber search term; it is erased wherever it is sent.
       terms = [query, headers].flat_map { |hash| hash.transform_keys(&:to_s)['q'] }
+      terms += typed_terms
       # Such as X_CLIENT_SECRET: the API may echo it in an error.
       private_headers = headers.select { |name, _| Filter.sensitive_key?(name) }.values
       secrets = [@configuration.token, *private_headers]

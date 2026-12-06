@@ -68,8 +68,11 @@ PagBankSDK::IdempotencyKey.for(namespace_uuid, 'cancel', subscription_id) # 32 h
 Use partes que definem a operação. Chave nova para a mesma operação é cobrança em dobro.
 
 **Não conte com a chave para o PagBank deduplicar.** No sandbox, repetir a mesma chave e o
-mesmo corpo em `POST /plans` criou um segundo plano (D-9). Nos outros endpoints isso não foi
-testado ([P-9](docs/PENDENCIAS-PAGBANK.md)). Reconcilie antes de repetir uma escrita.
+mesmo corpo criou um segundo plano em `POST /plans` e uma segunda assinatura em
+`POST /subscriptions` (D-9). Em assinantes, estorno e cancelamento a repetição foi recusada
+por regra de negócio (`tax_id` repetido, já estornado, status final), não por a chave ser
+reconhecida. O `reference_id` também não é único. **Reconcilie antes de repetir uma
+escrita.**
 
 ## Erros
 
@@ -163,8 +166,10 @@ result.total # result_set.total, ou nil
 - No sandbox, `q` combina com parte do nome, ignora caixa e aceita `offset`/`limit`; o
   filtro por `reference_id` funciona. Com `reference_id`, `total` conta **todos** os
   assinantes, não os encontrados: use `items`.
-- **Termo com acento não acha nada** (D-10): `José` não encontra `José`, e `Jose` encontra.
-  Busque pelo documento ou sem acentos, e compare `tax_id` ou `reference_id` do resultado.
+- O sandbox não acha o assinante quando o termo leva acento (`José`), mas acha sem ele
+  (`Jose`) (D-10). `search` remove as marcas de acento do termo antes de enviar; o termo
+  digitado e o enviado são apagados do `on_request` e dos erros. Compare `tax_id` ou
+  `reference_id` do resultado.
 - O `reference_id` não é mascarado: não use dado pessoal nele.
 
 ## Assinaturas, faturas e estorno
@@ -194,7 +199,9 @@ client.subscriptions.cancel(subscription.id, idempotency: ['cancel', subscriptio
 - Depois de `NetworkError` ou `ServerError` ao criar uma assinatura, **reconcilie pelo
   `reference_id` antes de tentar de novo**:
   `client.subscriptions.all.select { |s| s.reference_id == reference_id }`. Use um
-  `reference_id` único e sem dado pessoal. O mesmo vale para `InvalidResponse`.
+  `reference_id` único e sem dado pessoal; o PagBank não impede dois iguais (no sandbox, a
+  mesma chave de idempotência também criou duas assinaturas). Se a conferência achar uma,
+  não crie outra. O mesmo vale para `InvalidResponse`.
 - A documentação dá validade de 48 h às chaves de cancelamento e estorno: depois disso,
   não conte com elas para evitar repetição.
 - `security_code`, quando informado, precisa ser String de 3 ou 4 dígitos.
@@ -356,7 +363,6 @@ Segue a documentação oficial, sem prova por requisição. Detalhes em
 | Produção | URL de Assinaturas; campos de faturas e assinaturas | P-1, P-5, P-20 |
 | Chave pública | se `public_keys.create` rotaciona e é aceito sem corpo | P-8, P-15 |
 | Busca | teto de `limit` | P-3 |
-| Idempotência | reuso da chave em clientes, assinaturas e estorno; o código de erro | P-9 |
 | Webhook | chave (o token do sandbox recebeu 403), header e payload em notificação real | P-10, P-13, P-16 |
 | Connect | uso do token e do challenge, validade | P-11 |
 | Conta | a API é só para pessoa jurídica | P-14 |

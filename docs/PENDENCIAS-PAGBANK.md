@@ -16,8 +16,8 @@ O que não der para validar por requisição segue a documentação oficial.
 | D-6 | `offset` nas listagens | "Número da página que deseja consultar [...] igual ou maior que zero, representando o deslocamento da página desejada" | confirma o **número da página**, a partir de 0: com `limit=2`, `offset=1` traz o 3º e o 4º itens (sandbox, 2026-12-05) |
 | D-7 | `result_set` | `total` documentado em assinantes e pagamentos da fatura | `customers` e `subscriptions` enviam `total`, `offset`, `limit`; `invoices` e `payments` só `total` (sandbox, 2026-12-05) |
 | D-8 | `total` da busca por `reference_id` | `result_set.total` da listagem de assinantes | com `reference_id` o `total` vem sem filtro: 10, com 1 item (sandbox, 2026-12-06) |
-| D-9 | Chave de idempotência em `POST /plans` | a chave evita repetição | repetir a mesma chave e o mesmo corpo criou **outro** plano (201, `id` diferente; sandbox, 2026-12-06) |
-| D-10 | Termo com acento em `q` | `q` filtra assinantes | `José` (UTF-8 ou NFD) não acha o assinante `José Sintético Teste`; `Jose` acha; em ISO-8859-1 o sandbox responde 403 (2026-12-06) |
+| D-9 | Chave de idempotência | a chave evita repetição | repetir a mesma chave e o mesmo corpo criou **outro** plano e **outra** assinatura (as duas com o mesmo `reference_id`, que também não é único). Em assinantes, estorno e cancelamento a segunda chamada foi recusada por regra de negócio (409 de `tax_id` repetido, 400 "já estornado", 409 de status final), sem erro de chave em uso (sandbox, 2026-12-06) |
+| D-10 | Termo com acento em `q` | `q` filtra assinantes | `José` (UTF-8 ou NFD) não acha o assinante `José Sintético Teste`; `Jose` acha; em ISO-8859-1 o sandbox responde 403. A gem remove as marcas de acento latinas do termo antes de enviar, e `José` passou a achar (2026-12-06) |
 
 ## Abertas
 
@@ -27,7 +27,6 @@ O que não der para validar por requisição segue a documentação oficial.
 | P-3 | Máximo de `limit` (o `offset` está resolvido em D-6) | `limit=100` | `limit=1000` e `limit=100000` são aceitos (o `result_set.limit` repete o valor), mas o sandbox tinha só 10 registros: o teto real é desconhecido. Não afeta a completude, conferida por `total` e página vazia |
 | P-5 | Campos das faturas | chave `invoices`, campo `occurrence` (observados no sandbox, 2026-12-05) | sem schema na doc; falta confirmar em produção e se o valor é `amount.value` |
 | P-8 | `/public-keys` | `GET` lê (observado em 2026-12-06: Base64 de DER de uma chave RSA) (página `consultar-chave-publica-pagamento-recorrente`: `public_key`, `created_at`; observado: `public_key`, `links`), `PUT` sem corpo cria | se o `PUT` rotaciona a chave (a página não diz) |
-| P-9 | Reuso da chave de idempotência | 409 vira `Conflict` | `POST /plans` com a chave repetida devolveu 201 e outro `id` (D-9); o 409 não foi visto. Falta testar `customers`, `subscriptions` e estorno, e o código de erro; a doc de cancelamento e estorno informa validade de 48 h |
 | P-10 | Assinatura do webhook | verificada conforme a doc; o app ainda não usa | se o header chega em Assinaturas, a curva, o host de produção da chave (`GET /public-keys?type=webhook` em `sandbox.api.pagseguro.com`) |
 | P-11 | Connect challenge | Bearer do `api_token`; resposta com `access_token` e `challenge` (referência `obter-access-token`); `grant_type` como na referência (o guia escreve `grand_type`); validade não controlada pela gem (guia: 30 s; exemplo da referência: `expires_in` 300). Host fixo, por decisão do mantenedor (2026-12-05): `sandbox.api.pagseguro.com` / `api.pagseguro.com` | se o Bearer vale em `/oauth2/token`, como token e challenge entram na chamada seguinte, a validade real. As páginas divergem sobre o host (não é pendência de escolha): [`connect-challenge`](https://developer.pagbank.com.br/docs/connect-challenge) liga o challenge à API de Transferência; [`ambientes-disponiveis`](https://developer.pagbank.com.br/docs/ambientes-disponiveis) põe Transferência em `secure.*`; [`obter-access-token`](https://developer.pagbank.com.br/reference/obter-access-token) lista só `sandbox.api.pagseguro.com` |
 | P-13 | Eventos de cobrança recorrente | `subscription.activated` / `.recurrence` | forma do payload quando a cobrança é negada |
@@ -91,13 +90,16 @@ aprovado (cifrado no navegador):
 - `POST /subscriptions` com `security_code` String: 201, `ACTIVE`, primeira fatura `PAID`.
 - `POST /payments/{id}/refunds` com `amount`: 201, `status` `SUCCESS` (P-12).
 - Busca por termo com acento: D-10 (P-18).
+- Idempotência (P-9, D-9): com a mesma chave e o mesmo corpo, `POST /subscriptions` criou
+  uma segunda assinatura (as duas canceladas depois); `POST /customers` devolveu 409 pelo
+  `tax_id` repetido; o estorno repetido devolveu 400 "já estornado"; o segundo cancelamento
+  devolveu 409 por status final. Nenhum erro de "chave em uso" apareceu.
 
 Segue aberto, com o motivo:
 
 | Pendências | O que falta para validar |
 |---|---|
 | P-3 | mais de 100 registros no sandbox |
-| P-9 | repetir a chave em `customers`, `subscriptions` e estorno (escritas) e ver o código de erro |
 | P-10 (chave) | escopo do token para `type=webhook` |
 | P-8 (criação), P-15 | `PUT /public-keys`: pode rotacionar a chave do sandbox; só com autorização à parte |
 | P-11 | Connect: chave privada e credenciais; o `AGENTS.md` proíbe agentes de ler chaves |

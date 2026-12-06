@@ -65,12 +65,15 @@ module PagBankSDK
       # Observed in the sandbox: `q` matches part of a name, ignores case and combines
       # with `offset`/`limit`.
       # D-10: a term with an accent finds nothing, though the unaccented one finds the
-      # accented name. Search by document, or without accents.
+      # accented name, so the accents are removed before sending. Both forms are erased
+      # from the hook and the errors.
       def search(term, offset: nil, limit: nil, context: {})
         check_term(term)
         check_page(offset, limit)
+        sent = without_accents(term)
+        check_term(sent)
         search_page('customers.search', context,
-          query: { offset:, limit: }, headers: { q: term })
+          query: { offset:, limit: }, headers: { q: sent }, terms: [term])
       end
 
       # One page of subscribers with the application's own identifier (not the
@@ -110,6 +113,11 @@ module PagBankSDK
 
         raise ArgumentError,
           'reference_id must be a non-blank, single-line String of up to 65 characters'
+      end
+
+      # Only the Latin combining marks (U+0300 to U+036F): other scripts keep theirs.
+      def without_accents(term)
+        term.unicode_normalize(:nfd).gsub(/[\u0300-\u036F]/, '').unicode_normalize(:nfc)
       end
 
       def searchable?(term)

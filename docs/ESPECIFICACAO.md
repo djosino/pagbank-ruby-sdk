@@ -80,7 +80,7 @@ client = PagBankSDK::Client.new(
 | `POST /customers` | `customers.create(payload)` | sim | `billing_info[].card.encrypted`; com `encrypted`, nenhum outro dado de cartão além do `security_code` (aceito no sandbox) |
 | `PUT /customers/{id}/billing_info` | `customers.update_billing_info(id, items)` | sim | corpo é o **array** |
 | `GET /customers` | `customers.each` / `.all` | não | `offset` (número da página), `limit`; chave `customers`, `result_set.total` |
-| `GET /customers` com `q` | `customers.search(term, offset: nil, limit: nil)` | não | uma página, `SearchResult(items, total)`; `q` vai no header, como documentado; `offset` é o número da página |
+| `GET /customers` com `q` | `customers.search(term, offset: nil, limit: nil)` | não | uma página, `SearchResult(items, total)`; `q` vai no header, como documentado, sem as marcas de acento (D-10); `offset` é o número da página |
 | `GET /customers` com `reference_id` | `customers.search_by_reference_id(reference_id, offset: nil, limit: nil)` | não | uma página, `SearchResult`; query, máx. 65; `total` conta todos os assinantes, não os encontrados (D-8) |
 | `POST /subscriptions` | `subscriptions.create(payload)` | sim | `reference_id` (máx. 65), `plan.id`, `customer.id`, `payment_method[]` |
 | `GET /subscriptions` | `subscriptions.each` / `.all` | não | chave `subscriptions`; pagina como `customers` (observado) |
@@ -128,7 +128,7 @@ Regras comuns:
   valor na mensagem.
 - A doc de cancelamento e de estorno informa validade de 48 h: depois disso, não conte com
   a chave para evitar repetição. O erro `idempotency_key_in_use` (HTTP 409) é documentado
-  em outra API (P-9). No sandbox, `POST /plans` não deduplicou a chave repetida (D-9). Chave explícita: só alfanumérico.
+  em outra API. **A chave não deduplica** no sandbox: `POST /plans` e `POST /subscriptions` criaram um segundo objeto com a mesma chave e o mesmo corpo (D-9); o `reference_id` também não é único. Quem repete uma escrita reconcilia antes. Chave explícita: só alfanumérico.
 
 Vetores obrigatórios, com o namespace fictício `00000000-1111-4222-8333-444444444444`
 (o consumidor testa a equivalência com o namespace dele):
