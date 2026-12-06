@@ -77,7 +77,7 @@ client = PagBankSDK::Client.new(
 | Método e caminho | Método Ruby | Idempotência | Observação |
 |---|---|---|---|
 | `POST /plans` | `plans.create(payload)` | opcional | `name` e `amount {value, currency}` obrigatórios |
-| `POST /customers` | `customers.create(payload)` | sim | `billing_info[].card.encrypted`; com `encrypted`, nenhum outro dado de cartão além do `security_code` (P-19) |
+| `POST /customers` | `customers.create(payload)` | sim | `billing_info[].card.encrypted`; com `encrypted`, nenhum outro dado de cartão além do `security_code` (aceito no sandbox) |
 | `PUT /customers/{id}/billing_info` | `customers.update_billing_info(id, items)` | sim | corpo é o **array** |
 | `GET /customers` | `customers.each` / `.all` | não | `offset` (número da página), `limit`; chave `customers`, `result_set.total` |
 | `GET /customers` com `q` | `customers.search(term, offset: nil, limit: nil)` | não | uma página, `SearchResult(items, total)`; `q` vai no header, como documentado; `offset` é o número da página |
@@ -128,7 +128,7 @@ Regras comuns:
   valor na mensagem.
 - A doc de cancelamento e de estorno informa validade de 48 h: depois disso, não conte com
   a chave para evitar repetição. O erro `idempotency_key_in_use` (HTTP 409) é documentado
-  em outra API (P-9). Chave explícita: só alfanumérico.
+  em outra API (P-9). No sandbox, `POST /plans` não deduplicou a chave repetida (D-9). Chave explícita: só alfanumérico.
 
 Vetores obrigatórios, com o namespace fictício `00000000-1111-4222-8333-444444444444`
 (o consumidor testa a equivalência com o namespace dele):

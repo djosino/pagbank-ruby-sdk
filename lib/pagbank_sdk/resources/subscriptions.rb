@@ -17,9 +17,8 @@ module PagBankSDK
       # A `security_code` that is not a String of 3 or 4 digits is refused, as in
       # Customers, both in `payment_method` and in `customer.billing_info`.
       # https://developer.pagbank.com.br/reference/criar-assinatura
-      # [ASSUMPTION https://developer.pagbank.com.br/reference/criar-assinatura] P-2:
-      # the page types `security_code` as integer.
-      # TODO: validate the String in the sandbox before 0.1.0 (docs/DEBITOS.md).
+      # The page types `security_code` as integer; the sandbox accepted the String
+      # (201, ACTIVE, first invoice paid with a test card).
       def create(payload, idempotency: nil, idempotency_key: nil, context: {})
         check_payload(payload, Hash)
         key = resolve_key(idempotency, idempotency_key)

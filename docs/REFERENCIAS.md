@@ -9,6 +9,7 @@ Consultadas em 2026-12-05. Índice completo: <https://developer.pagbank.com.br/l
 - [Chaves públicas e de idempotência](https://developer.pagbank.com.br/docs/chaves-publicas-e-de-idempotencia)
 - [Connect challenge](https://developer.pagbank.com.br/docs/connect-challenge)
 - [Ambientes disponíveis](https://developer.pagbank.com.br/docs/ambientes-disponiveis)
+- [Criptografia e chave pública](https://developer.pagbank.com.br/docs/criptografia-e-chave-publica)
 
 ## Referência da API
 
@@ -33,7 +34,7 @@ Consultadas em 2026-12-05. Índice completo: <https://developer.pagbank.com.br/l
 | Webhooks | [webhooks-assinaturas](https://developer.pagbank.com.br/reference/webhooks-assinaturas) |
 | Assinatura do webhook | [validacao-de-autenticidade](https://developer.pagbank.com.br/reference/validacao-de-autenticidade) |
 
-Cartões de teste: página "Testar sua integração" de Pagamentos Recorrentes.
+Cartões de teste: [testar-sua-integracao-pagamentos-recorrentes](https://developer.pagbank.com.br/reference/testar-sua-integracao-pagamentos-recorrentes) (CVV `123`, validade `12/2026`; consultada em 2026-12-06).
 
 ## Observado
 

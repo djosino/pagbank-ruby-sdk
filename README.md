@@ -67,6 +67,10 @@ PagBankSDK::IdempotencyKey.for(namespace_uuid, 'cancel', subscription_id) # 32 h
 
 Use partes que definem a operação. Chave nova para a mesma operação é cobrança em dobro.
 
+**Não conte com a chave para o PagBank deduplicar.** No sandbox, repetir a mesma chave e o
+mesmo corpo em `POST /plans` criou um segundo plano (D-9). Nos outros endpoints isso não foi
+testado ([P-9](docs/PENDENCIAS-PAGBANK.md)). Reconcilie antes de repetir uma escrita.
+
 ## Erros
 
 Todos descendem de `PagBankSDK::Error`, com `status`, `body` (filtrado), `errors` e
@@ -89,14 +93,17 @@ Argumento de programação errado (id vazio, payload de outro tipo, chave ausent
 
 Depois de `NetworkError` ou `ServerError` numa escrita, o resultado é **desconhecido**:
 a operação pode ter sido efetivada. O mesmo vale para `InvalidResponse` numa criação. A
-gem não repete requisições; reconcilie antes de tentar de novo.
+gem não repete requisições; reconcilie antes de tentar de novo. No sandbox, uma criação de
+assinante com cartão terminou em `NetworkError` com o `read_timeout` padrão de 10 s e o
+assinante **foi criado**; considere um `read_timeout` maior nas escritas.
 
 ## Planos, assinantes e chave pública
 
 O payload é um `Hash` com os nomes da API, enviado como veio.
 
 ```ruby
-public_key = client.public_keys.fetch # String, para cifrar o cartão no navegador
+public_key = client.public_keys.fetch # String; o cartão é cifrado no navegador com
+# PagSeguro.encryptCard (script oficial do PagBank). A gem não cifra.
 # client.public_keys.create cria uma chave: só chame quando quiser de fato
 
 plan = client.plans.create(
@@ -155,9 +162,9 @@ result.total # result_set.total, ou nil
   registro alterado durante a leitura ficar de fora.
 - No sandbox, `q` combina com parte do nome, ignora caixa e aceita `offset`/`limit`; o
   filtro por `reference_id` funciona. Com `reference_id`, `total` conta **todos** os
-  assinantes, não os encontrados: use `items`. Termo com acento no header ainda não foi
-  confirmado ([P-18](docs/PENDENCIAS-PAGBANK.md)). Compare `tax_id` ou `reference_id` do
-  resultado antes de usar.
+  assinantes, não os encontrados: use `items`.
+- **Termo com acento não acha nada** (D-10): `José` não encontra `José`, e `Jose` encontra.
+  Busque pelo documento ou sem acentos, e compare `tax_id` ou `reference_id` do resultado.
 - O `reference_id` não é mascarado: não use dado pessoal nele.
 
 ## Assinaturas, faturas e estorno
@@ -347,10 +354,9 @@ Segue a documentação oficial, sem prova por requisição. Detalhes em
 | Área | Em aberto | Pendências |
 |---|---|---|
 | Produção | URL de Assinaturas; campos de faturas e assinaturas | P-1, P-5, P-20 |
-| Cartão | `security_code` como String e junto de `encrypted`; corpo da troca de cartão | P-2, P-7, P-19 |
-| Planos e chave pública | corpo de `POST /plans`; se `public_keys.create` rotaciona e é aceito sem corpo | P-8, P-15, P-17 |
-| Busca | termo com acento no header; teto de `limit` | P-3, P-18 |
-| Escrita | reuso da chave de idempotência; estorno com `amount` | P-9, P-12 |
+| Chave pública | se `public_keys.create` rotaciona e é aceito sem corpo | P-8, P-15 |
+| Busca | teto de `limit` | P-3 |
+| Idempotência | reuso da chave em clientes, assinaturas e estorno; o código de erro | P-9 |
 | Webhook | chave (o token do sandbox recebeu 403), header e payload em notificação real | P-10, P-13, P-16 |
 | Connect | uso do token e do challenge, validade | P-11 |
 | Conta | a API é só para pessoa jurídica | P-14 |
