@@ -21,7 +21,7 @@ O que não der para validar por requisição segue a documentação oficial.
 | # | Assunto | Escolha atual | O que confirmar |
 |---|---|---|---|
 | P-1 | URL de produção de Assinaturas | não fixada; exige `base_url` | host oficial (página "Ambientes disponíveis") |
-| P-2 | `security_code` | enviado como String; a gem recusa o que não for String de 3 ou 4 dígitos | o schema de `criar-assinante` e de `alterar-dados-de-pagamento-do-assinante` diz integer; se a String é aceita |
+| P-2 | `security_code` | enviado como String; a gem recusa o que não for String de 3 ou 4 dígitos | o schema de `criar-assinante`, `alterar-dados-de-pagamento-do-assinante` e `criar-assinatura` diz integer; se a String é aceita |
 | P-3 | Máximo de `limit` (o `offset` está resolvido em D-6) | `limit=100` | `limit=1000` é aceito, mas o sandbox tinha só 10 registros: o teto real é desconhecido. Não afeta a completude, conferida por `total` e página vazia |
 | P-5 | Campos das faturas | chave `invoices`, campo `occurrence` (observados no sandbox, 2026-12-05) | sem schema na doc; falta confirmar em produção e se o valor é `amount.value` |
 | P-6 | Busca por assinante | só o header `q` e a query `reference_id`, como documentados; `?q=` (tentado pelo app) não é oferecido | se o header filtra; se `reference_id` filtra |
@@ -33,11 +33,12 @@ O que não der para validar por requisição segue a documentação oficial.
 | P-12 | Estorno | envia `amount` com o valor total | a doc diz que `amount` pode ser omitido, o schema exige `value`; 200 ou 201 |
 | P-13 | Eventos de cobrança recorrente | `subscription.activated` / `.recurrence` | forma do payload quando a cobrança é negada |
 | P-14 | Conta PF | não suportada | a doc diz que a API é só para PJ (401/403) |
-| P-15 | `Content-Type` em `PUT` sem corpo | a gem não define; no Ruby 3.3 o `net/http` acrescenta `application/x-www-form-urlencoded` | se `public_keys.create` (W8) e o cancelamento (W5) são aceitos assim |
+| P-15 | `Content-Type` em `PUT` sem corpo | a gem não define; no Ruby 3.3 o `net/http` acrescenta `application/x-www-form-urlencoded` | se `public_keys.create` (W8) é aceito assim; o cancelamento foi aceito no sandbox (2026-12-05) |
 | P-16 | Pagamento no `subscription.initial` | lê `resource.current_invoice.payments[].status` | o exemplo da página de webhooks não traz `current_invoice`; confirmar o caminho em um payload real |
 | P-17 | Resposta de `POST /plans` | exige `id`, como no `objeto-plano`; sem ele, `InvalidResponse` | a página `criar-plano` documenta o 200 como `{}`; confirmar o corpo real e o status |
 | P-18 | Detalhes de `GET /customers` com `q` | envia o termo como veio, inclusive com acento no header; `offset`/`limit` só quando informados | a página `listar-assinantes` não diz a codificação do header, se `q` combina com `offset`/`limit`, nem como compara (parcial, caixa, formatação do documento) |
 | P-19 | `security_code` junto de `encrypted` | a gem aceita e o README orienta enviar os dois | `criar-assinante` e `alterar-dados-de-pagamento-do-assinante` dizem que, com `encrypted`, "nenhum outro parâmetro deverá ser enviado", mas também descrevem `security_code` como obrigatório |
+| P-20 | Campos de `GET /subscriptions/{id}` e de `GET /subscriptions` | lê `id`, `reference_id`, `status`, `customer.id`, `next_invoice_at`, `created_at`; chave `subscriptions` | `consultar-assinatura` e `listar-assinaturas` não têm schema de resposta nem paginação; nomes observados só no sandbox |
 
 ## Observado no sandbox em 2026-12-05
 
@@ -48,3 +49,9 @@ Somente leitura, em `sandbox.api.assinaturas.pagseguro.com`. Produção não tes
 - Fatura: `amount`, `created_at`, `customer`, `id`, `items`, `links`, `occurrence`, `plan`, `status`, `subscription`, `updated_at`.
 - `GET /subscriptions/{id}`: `amount`, `billing_cycle`, `created_at`, `customer`, `id`, `links`, `next_invoice_at`, `payment_method`, `plan`, `pro_rata`, `reference_id`, `split_enabled`, `status`, `updated_at`.
 - Assinatura inexistente: 404, `subscription_not_found`, `parameter_name` `subscription_id`.
+
+## Escrita observada no sandbox em 2026-12-05
+
+Um cancelamento autorizado pelo mantenedor, com assinatura descartável. Produção não testada.
+
+- `PUT /subscriptions/{id}/cancel` sem corpo, em Ruby 3.3.7: 204 sem corpo (P-15).

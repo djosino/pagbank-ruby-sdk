@@ -4,7 +4,6 @@ O que falta e o efeito hoje. Pago o débito, a linha sai no mesmo PR.
 
 | Débito | Efeito | Onde resolve |
 |---|---|---|
-| Rule de 2xx no cancelamento e no estorno cita specs que ainda não existem | nada impede a violação até o código chegar | W5 de [`WORKFLOWS.md`](WORKFLOWS.md) |
 | Premissas da API não testadas no sandbox | a especificação pode estar errada | [`PENDENCIAS-PAGBANK.md`](PENDENCIAS-PAGBANK.md). Paginação confirmada só no sandbox; teto de `limit` desconhecido |
 | Releitura das páginas não elimina a corrida da paginação por `offset` | registro alterado durante a varredura ainda pode ficar de fora | a API não documenta cursor nem ordenação |
 | Workflow de release nunca rodou | `release.yml` sem prova real | primeiro release ([`CONFIGURACAO-GITHUB.md`](CONFIGURACAO-GITHUB.md)) |
@@ -18,3 +17,7 @@ O que falta e o efeito hoje. Pago o débito, a linha sai no mesmo PR.
 | TODO: validar `public_keys.create` (P-8, P-15) | rotação desconhecida; o `PUT` sem corpo pode ser recusado | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
 | TODO: validar a busca de assinantes (P-6, P-18) | `reference_id` pode ser ignorado e devolver outros assinantes; termo com acento no header pode não ser encontrado | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
 | TODO: validar `security_code` junto de `encrypted` (P-19) | assinante e troca de cartão podem ser recusados | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
+| TODO: confirmar em produção os campos das faturas (P-5) | `invoices` pode levantar sempre; `amount_cents` pode vir `nil` | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
+| TODO: confirmar em produção os campos da assinatura (P-20) | leitores podem vir `nil`; a listagem pode levantar | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
+| TODO: validar o estorno com `amount` (P-12) | o estorno pode ser recusado | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
+| TODO: validar `security_code` como String na criação de assinatura (P-2) | a assinatura pode ser recusada | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |

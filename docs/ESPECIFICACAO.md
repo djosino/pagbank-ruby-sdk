@@ -94,7 +94,8 @@ client = PagBankSDK::Client.new(
 
 Regras comuns:
 
-- Em `customers.create` e `customers.update_billing_info`, um `card.security_code`
+- Em `customers.create`, `customers.update_billing_info` e `subscriptions.create`
+  (`payment_method[]` e `customer.billing_info[]`), um `card.security_code`
   informado que não seja String de 3 ou 4 dígitos levanta `InvalidInput` antes da
   requisição, sem citar o valor. A gem não converte: use `Card.security_code` (§12).
 - Em `customers.search`, o termo precisa ser String UTF-8 não vazia e sem caractere de

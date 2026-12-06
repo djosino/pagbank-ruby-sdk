@@ -55,6 +55,17 @@ module PagBankSDK
       end
     end
 
+    # A listing without pagination, from its one response: raises unless the total
+    # proves that every item came.
+    # https://developer.pagbank.com.br/reference/listar-pagamento-da-fatura
+    def single_page(body)
+      items = page_items(body).uniq { |item| item['id'] }
+      total = largest_total(nil, body)
+      incomplete('no total in the response') if total.nil?
+      incomplete('fewer items than the total') if total > items.size
+      items
+    end
+
     private
 
     def fetch_page(offset)
