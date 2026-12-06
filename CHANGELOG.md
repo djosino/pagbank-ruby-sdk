@@ -20,6 +20,8 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões em
 
 ### Adicionado
 
+- `search_by_reference_id`: o `total` do resultado conta todos os assinantes, não os
+  encontrados (observado no sandbox); use `items`.
 - README completo: instalação, erros, idempotência, observabilidade, dados sensíveis,
   guarda da chave pública do webhook, assinatura inválida e o que não foi confirmado.
 - `PagBankSDK::Client`: token, `environment` ou `base_url` (só `https`), timeouts, `logger`

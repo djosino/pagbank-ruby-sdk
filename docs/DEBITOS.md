@@ -14,7 +14,7 @@ O que falta e o efeito hoje. Pago o débito, a linha sai no mesmo PR.
 | TODO: validar `security_code` como String (P-2) | assinante e troca de cartão podem ser recusados | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
 | TODO: validar o corpo da troca de cartão como array (P-7) | `update_billing_info` pode ser recusado | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
 | TODO: validar `public_keys.create` (P-8, P-15) | rotação desconhecida; o `PUT` sem corpo pode ser recusado | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
-| TODO: validar a busca de assinantes (P-6, P-18) | `reference_id` pode ser ignorado e devolver outros assinantes; termo com acento no header pode não ser encontrado | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
+| TODO: validar a busca de assinantes com acento (P-18) | termo com acento no header pode não ser encontrado | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
 | TODO: validar `security_code` junto de `encrypted` (P-19) | assinante e troca de cartão podem ser recusados | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
 | TODO: confirmar em produção os campos das faturas (P-5) | `invoices` pode levantar sempre; `amount_cents` pode vir `nil` | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
 | TODO: confirmar em produção os campos da assinatura (P-20) | leitores podem vir `nil`; a listagem pode levantar | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |

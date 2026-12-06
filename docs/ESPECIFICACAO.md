@@ -81,7 +81,7 @@ client = PagBankSDK::Client.new(
 | `PUT /customers/{id}/billing_info` | `customers.update_billing_info(id, items)` | sim | corpo é o **array** |
 | `GET /customers` | `customers.each` / `.all` | não | `offset` (número da página), `limit`; chave `customers`, `result_set.total` |
 | `GET /customers` com `q` | `customers.search(term, offset: nil, limit: nil)` | não | uma página, `SearchResult(items, total)`; `q` vai no header, como documentado; `offset` é o número da página |
-| `GET /customers` com `reference_id` | `customers.search_by_reference_id(reference_id, offset: nil, limit: nil)` | não | uma página, `SearchResult`; query, máx. 65 (P-6) |
+| `GET /customers` com `reference_id` | `customers.search_by_reference_id(reference_id, offset: nil, limit: nil)` | não | uma página, `SearchResult`; query, máx. 65; `total` conta todos os assinantes, não os encontrados (D-8) |
 | `POST /subscriptions` | `subscriptions.create(payload)` | sim | `reference_id` (máx. 65), `plan.id`, `customer.id`, `payment_method[]` |
 | `GET /subscriptions` | `subscriptions.each` / `.all` | não | chave `subscriptions`; pagina como `customers` (observado) |
 | `GET /subscriptions/{id}` | `subscriptions.find(id)` | não | campos em `PENDENCIAS-PAGBANK.md`; inexistente: 404 |

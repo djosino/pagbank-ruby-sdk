@@ -153,9 +153,11 @@ result.total # result_set.total, ou nil
 - Com mais de uma página, `all` e `each` releem as anteriores no fim e levantam se algo
   mudou: são quase o dobro de requisições. Isso reduz, mas não elimina, o risco de um
   registro alterado durante a leitura ficar de fora.
-- O termo com acento no header e o filtro por `reference_id` ainda não foram confirmados
-  ([P-6 e P-18](docs/PENDENCIAS-PAGBANK.md)). Prefira buscar pelo documento e compare
-  `tax_id` ou `reference_id` do resultado antes de usar.
+- No sandbox, `q` combina com parte do nome, ignora caixa e aceita `offset`/`limit`; o
+  filtro por `reference_id` funciona. Com `reference_id`, `total` conta **todos** os
+  assinantes, não os encontrados: use `items`. Termo com acento no header ainda não foi
+  confirmado ([P-18](docs/PENDENCIAS-PAGBANK.md)). Compare `tax_id` ou `reference_id` do
+  resultado antes de usar.
 - O `reference_id` não é mascarado: não use dado pessoal nele.
 
 ## Assinaturas, faturas e estorno
@@ -347,9 +349,9 @@ Segue a documentação oficial, sem prova por requisição. Detalhes em
 | Produção | URL de Assinaturas; campos de faturas e assinaturas | P-1, P-5, P-20 |
 | Cartão | `security_code` como String e junto de `encrypted`; corpo da troca de cartão | P-2, P-7, P-19 |
 | Planos e chave pública | corpo de `POST /plans`; se `public_keys.create` rotaciona e é aceito sem corpo | P-8, P-15, P-17 |
-| Busca | filtro por `q` e `reference_id`, acentos, teto de `limit` | P-3, P-6, P-18 |
+| Busca | termo com acento no header; teto de `limit` | P-3, P-18 |
 | Escrita | reuso da chave de idempotência; estorno com `amount` | P-9, P-12 |
-| Webhook | header e chave em notificação real; payload de cobrança | P-10, P-13, P-16 |
+| Webhook | chave (o token do sandbox recebeu 403), header e payload em notificação real | P-10, P-13, P-16 |
 | Connect | uso do token e do challenge, validade | P-11 |
 | Conta | a API é só para pessoa jurídica | P-14 |
 

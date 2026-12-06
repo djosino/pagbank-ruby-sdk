@@ -66,9 +66,11 @@ module PagBankSDK
       # absence: scan `all` before creating one. The gem does not compare `tax_id`.
       # `q` goes as a header, as documented:
       # https://developer.pagbank.com.br/reference/listar-assinantes
+      # Observed in the sandbox: `q` matches part of a name, ignores case and combines
+      # with `offset`/`limit`.
       # [ASSUMPTION https://developer.pagbank.com.br/reference/listar-assinantes]
-      # P-18: non-ASCII header and `q` with `offset`/`limit`.
-      # TODO: validate in the sandbox before 0.1.0 (docs/DEBITOS.md).
+      # P-18: a non-ASCII term in the header was not tried (no such subscriber there).
+      # TODO: validate the accent in the sandbox before 0.1.0 (docs/DEBITOS.md).
       def search(term, offset: nil, limit: nil, context: {})
         check_term(term)
         check_page(offset, limit)
@@ -79,9 +81,8 @@ module PagBankSDK
       # One page of subscribers with the application's own identifier (not the
       # subscriber `id`), up to 65 characters. Same limits as `search`.
       # https://developer.pagbank.com.br/reference/listar-assinantes
-      # [ASSUMPTION https://developer.pagbank.com.br/reference/listar-assinantes]
-      # P-6: not tried; if ignored, other subscribers come back.
-      # TODO: validate in the sandbox before 0.1.0 (docs/DEBITOS.md).
+      # Observed in the sandbox (D-8): the filter works, but `result_set.total` counts
+      # every subscriber, not the matches.
       def search_by_reference_id(reference_id, offset: nil, limit: nil, context: {})
         check_reference_id(reference_id)
         check_page(offset, limit)

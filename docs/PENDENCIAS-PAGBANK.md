@@ -15,6 +15,7 @@ O que não der para validar por requisição segue a documentação oficial.
 | D-5 | Primeira cobrança | evento `subscription.initial` | chega também com `OVERDUE` + `DENIED`; só `ACTIVE` + `APPROVED` confirma |
 | D-6 | `offset` nas listagens | "Número da página que deseja consultar [...] igual ou maior que zero, representando o deslocamento da página desejada" | confirma o **número da página**, a partir de 0: com `limit=2`, `offset=1` traz o 3º e o 4º itens (sandbox, 2026-12-05) |
 | D-7 | `result_set` | `total` documentado em assinantes e pagamentos da fatura | `customers` e `subscriptions` enviam `total`, `offset`, `limit`; `invoices` e `payments` só `total` (sandbox, 2026-12-05) |
+| D-8 | `total` da busca por `reference_id` | `result_set.total` da listagem de assinantes | com `reference_id` o `total` vem sem filtro: 10, com 1 item (sandbox, 2026-12-06) |
 
 ## Abertas
 
@@ -22,11 +23,10 @@ O que não der para validar por requisição segue a documentação oficial.
 |---|---|---|---|
 | P-1 | URL de produção de Assinaturas | não fixada; exige `base_url` | host oficial (página "Ambientes disponíveis") |
 | P-2 | `security_code` | enviado como String; a gem recusa o que não for String de 3 ou 4 dígitos | o schema de `criar-assinante`, `alterar-dados-de-pagamento-do-assinante` e `criar-assinatura` diz integer; se a String é aceita |
-| P-3 | Máximo de `limit` (o `offset` está resolvido em D-6) | `limit=100` | `limit=1000` é aceito, mas o sandbox tinha só 10 registros: o teto real é desconhecido. Não afeta a completude, conferida por `total` e página vazia |
+| P-3 | Máximo de `limit` (o `offset` está resolvido em D-6) | `limit=100` | `limit=1000` e `limit=100000` são aceitos (o `result_set.limit` repete o valor), mas o sandbox tinha só 10 registros: o teto real é desconhecido. Não afeta a completude, conferida por `total` e página vazia |
 | P-5 | Campos das faturas | chave `invoices`, campo `occurrence` (observados no sandbox, 2026-12-05) | sem schema na doc; falta confirmar em produção e se o valor é `amount.value` |
-| P-6 | Busca por assinante | só o header `q` e a query `reference_id`, como documentados; `?q=` (tentado pelo app) não é oferecido | se o header filtra; se `reference_id` filtra |
 | P-7 | `PUT /customers/{id}/billing_info` | corpo é o array | a página mostra o array sob `RAW_BODY` (convenção do ReadMe para corpo na raiz, `[ASSUMPTION]`), sem exemplo de requisição |
-| P-8 | `/public-keys` | `GET` lê (página `consultar-chave-publica-pagamento-recorrente`: `public_key`, `created_at`; observado: `public_key`, `links`), `PUT` sem corpo cria | se o `PUT` rotaciona a chave (a página não diz) |
+| P-8 | `/public-keys` | `GET` lê (observado em 2026-12-06: Base64 de DER de uma chave RSA) (página `consultar-chave-publica-pagamento-recorrente`: `public_key`, `created_at`; observado: `public_key`, `links`), `PUT` sem corpo cria | se o `PUT` rotaciona a chave (a página não diz) |
 | P-9 | Reuso da chave de idempotência | 409 vira `Conflict` | a doc de cancelamento e estorno informa validade de 48 h; falta o código de erro na API de Assinaturas |
 | P-10 | Assinatura do webhook | verificada conforme a doc; o app ainda não usa | se o header chega em Assinaturas, a curva, o host de produção da chave (`GET /public-keys?type=webhook` em `sandbox.api.pagseguro.com`) |
 | P-11 | Connect challenge | Bearer do `api_token`; resposta com `access_token` e `challenge` (referência `obter-access-token`); `grant_type` como na referência (o guia escreve `grand_type`); validade não controlada pela gem (guia: 30 s; exemplo da referência: `expires_in` 300). Host fixo, por decisão do mantenedor (2026-12-05): `sandbox.api.pagseguro.com` / `api.pagseguro.com` | se o Bearer vale em `/oauth2/token`, como token e challenge entram na chamada seguinte, a validade real. As páginas divergem sobre o host (não é pendência de escolha): [`connect-challenge`](https://developer.pagbank.com.br/docs/connect-challenge) liga o challenge à API de Transferência; [`ambientes-disponiveis`](https://developer.pagbank.com.br/docs/ambientes-disponiveis) põe Transferência em `secure.*`; [`obter-access-token`](https://developer.pagbank.com.br/reference/obter-access-token) lista só `sandbox.api.pagseguro.com` |
@@ -36,7 +36,7 @@ O que não der para validar por requisição segue a documentação oficial.
 | P-15 | `Content-Type` em `PUT` sem corpo | a gem não define; no Ruby 3.3 o `net/http` acrescenta `application/x-www-form-urlencoded` | se `public_keys.create` (W8) é aceito assim; o cancelamento foi aceito no sandbox (2026-12-05) |
 | P-16 | Pagamento no `subscription.initial` | lê `resource.current_invoice.payments[].status` | o exemplo da página de webhooks não traz `current_invoice`; confirmar o caminho em um payload real |
 | P-17 | Resposta de `POST /plans` | exige `id`, como no `objeto-plano`; sem ele, `InvalidResponse` | a página `criar-plano` documenta o 200 como `{}`; confirmar o corpo real e o status |
-| P-18 | Detalhes de `GET /customers` com `q` | envia o termo como veio, inclusive com acento no header; `offset`/`limit` só quando informados | a página `listar-assinantes` não diz a codificação do header, se `q` combina com `offset`/`limit`, nem como compara (parcial, caixa, formatação do documento) |
+| P-18 | envia o termo como veio, inclusive com acento no header | se um termo com acento é encontrado (o sandbox não tinha nome com acento); a codificação do header não é documentada |
 | P-19 | `security_code` junto de `encrypted` | a gem aceita e o README orienta enviar os dois | `criar-assinante` e `alterar-dados-de-pagamento-do-assinante` dizem que, com `encrypted`, "nenhum outro parâmetro deverá ser enviado", mas também descrevem `security_code` como obrigatório |
 | P-20 | Campos de `GET /subscriptions/{id}` e de `GET /subscriptions` | lê `id`, `reference_id`, `status`, `customer.id`, `next_invoice_at`, `created_at`; chave `subscriptions` | `consultar-assinatura` e `listar-assinaturas` não têm schema de resposta nem paginação; nomes observados só no sandbox |
 
@@ -52,17 +52,34 @@ sem requisição (P-10):
   renovação.
 - Pede confirmar a URL de produção do endpoint de chaves.
 
-## Não validado no W8 (2026-12-05)
+## Validação do W8 (2026-12-06)
 
-Nenhuma requisição foi feita: `PAGBANK_SANDBOX_TOKEN` não estava no ambiente da sessão.
-Tudo o que está em "Abertas" continua aberto.
+Só leituras (`GET`), pela própria gem, com dados do sandbox. Escritas aguardam autorização
+do mantenedor. Produção não testada.
+
+Observado:
+
+- Busca (P-6, D-8): o header `q` filtra (CPF/CNPJ e parte do nome), ignora caixa e aceita
+  `offset`/`limit`; o filtro `reference_id` funciona, mas `result_set.total` vem sem filtro.
+- `limit=1000` e `limit=100000` aceitos; o teto real segue desconhecido (10 registros).
+- `GET /public-keys`: String Base64 de DER de chave RSA.
+- Chave do webhook: `GET /public-keys?type=webhook` em `sandbox.api.pagseguro.com` devolveu
+  **403** com o token de Assinaturas do sandbox (P-10). Falta saber se o token precisa de
+  outro escopo.
+- Assinaturas: 7 (6 `CANCELED`, 1 `ACTIVE`); `next_invoice_at` ausente nas canceladas.
+  Faturas com `amount.value` e `occurrence` em todas; pagamento com `invoice.amount.value`.
+- `GET /subscriptions/{id}` não tem `current_invoice` (P-16 só se vê no webhook).
+
+Segue aberto, com o motivo:
 
 | Pendências | O que falta para validar |
 |---|---|
-| P-3, P-6, P-8 (leitura), P-10 (chave), P-16 a P-18, P-20 | token do sandbox; parte são só leituras |
-| P-2, P-7, P-8 (criação), P-9, P-11, P-12, P-15, P-17, P-19 | token do sandbox e autorização do mantenedor para cada escrita |
+| P-18 (acento) | assinante com acento no nome: exige criar um (escrita) |
+| P-3 | mais de 100 registros no sandbox |
+| P-10 (chave) | escopo do token para `type=webhook` |
+| P-2, P-7, P-8 (criação), P-9, P-11, P-12, P-15, P-17, P-19 | escritas, com autorização do mantenedor |
 | P-10 (header), P-13, P-16 | notificação real em uma URL pública cadastrada |
-| P-1, P-5, P-20 | confirmação de produção, fora do que um agente pode chamar |
+| P-1, P-5, P-20 | confirmação de produção (sandbox conferido: faturas e assinaturas com os campos lidos) |
 | P-14 | conta de pessoa física |
 
 ## Observado no sandbox em 2026-12-05
