@@ -5,10 +5,11 @@
 SDK Ruby **não oficial** para a API de Pagamentos Recorrentes (Assinaturas) e o Connect do
 PagBank, sem dependências de runtime além da stdlib.
 
-> **Em construção.** Só parte dos endpoints existe e não há versão publicada no RubyGems:
-> **não use em produção.**
+> **Ainda sem versão publicada no RubyGems.** Parte do comportamento segue só a
+> documentação e não foi confirmada: leia [O que não foi confirmado](#o-que-não-foi-confirmado)
+> antes de usar com dinheiro de verdade.
 
-## Escopo planejado para a 0.1.0
+## O que a gem faz
 
 - Planos, assinantes, assinaturas, faturas, pagamentos e estorno total
 - Chave pública para criptografia do cartão
@@ -21,52 +22,88 @@ PagBank, sem dependências de runtime além da stdlib.
 Fora do escopo: cupons, boleto, split, troca de plano, retentativa manual,
 suspensão e reativação de assinatura, APIs de Pedidos e Checkout.
 
-A interface e o comportamento esperados estão na
-[especificação](docs/ESPECIFICACAO.md); a ordem de entrega, nos
-[workflows](docs/WORKFLOWS.md). Há pontos da API ainda não confirmados, listados em
-[pendências](docs/PENDENCIAS-PAGBANK.md); os marcados como bloqueantes impedem o release.
+A interface completa está na [especificação](docs/ESPECIFICACAO.md).
+
+## Instalação
+
+Ruby 3.3 ou mais novo, sem dependências de runtime. Enquanto não houver versão publicada,
+instale pelo repositório e fixe o commit:
+
+```ruby
+# Gemfile
+gem 'pagbank-ruby-sdk', git: 'https://github.com/djosino/pagbank-ruby-sdk',
+  ref: 'commit que você revisou', require: 'pagbank_sdk'
+```
 
 ## Cliente
 
-Já existem o cliente, o transporte, os erros, o filtro, a chave de idempotência, os objetos
-de leitura, os status, a normalização do CVV, o webhook, o Connect, a criação de planos e
-assinantes, a listagem e a busca de assinantes, a troca de cartão, a chave pública, as
-assinaturas, as faturas, os pagamentos e o estorno.
-
 ```ruby
+require 'logger'
+require 'pagbank_sdk'
+
 client = PagBankSDK::Client.new(
   token: ENV.fetch('PAGBANK_TOKEN'),
-  environment: :sandbox, # em produção, informe base_url
-  logger: Logger.new($stdout),
-  on_request: ->(entry) { }, # já filtrado
+  environment: :sandbox, # em produção, informe base_url no lugar
+  idempotency_namespace: ENV.fetch('PAGBANK_NAMESPACE'), # UUID seu; para `idempotency:`
+  open_timeout: 5, read_timeout: 10, write_timeout: 10,
+  logger: Logger.new($stdout), # só recebe avisos de falha do on_request
+  on_request: ->(entry) { }, # veja Observabilidade
 )
 ```
 
-Depois de `PagBankSDK::NetworkError` ou `PagBankSDK::ServerError` numa escrita, o resultado
-é **desconhecido**: a operação pode ter sido efetivada. O mesmo vale para
-`PagBankSDK::InvalidResponse` numa criação. A gem não repete requisições.
+Não há ambiente padrão. A URL de produção de Assinaturas não está confirmada, por isso
+`environment: :production` não existe no `Client`: informe `base_url` (só `https`).
+Um cliente não guarda estado e pode ser compartilhado entre threads.
+
+## Idempotência
+
+Escritas aceitam `idempotency:` (partes; a gem deriva a chave) **ou** `idempotency_key:`
+(chave pronta, só alfanumérica, até 200 caracteres; 64 no cancelamento). Uma das duas é
+obrigatória, exceto em `plans.create`. `public_keys.create` não aceita chave.
 
 ```ruby
 PagBankSDK::IdempotencyKey.for(namespace_uuid, 'cancel', subscription_id) # 32 hex
-PagBankSDK::Card.security_code('7') # => "007"; sem dígito levanta InvalidInput
 ```
+
+Use partes que definem a operação. Chave nova para a mesma operação é cobrança em dobro.
+
+## Erros
+
+Todos descendem de `PagBankSDK::Error`, com `status`, `body` (filtrado), `errors` e
+`fields`.
+
+| Erro | Quando |
+|---|---|
+| `NetworkError` (`timeout?`) | timeout, DNS, conexão, TLS |
+| `ValidationError` | 400, 406, 415 |
+| `Unauthorized` | 401, 403 |
+| `NotFound` | 404 |
+| `Conflict` | 409 |
+| `ServerError` | 5xx |
+| `InvalidResponse` | 2xx ilegível ou sem o campo esperado |
+| `InvalidInput` | valor recusado pela gem antes da requisição |
+| `IncompleteListing` | não dá para garantir que a lista está completa |
+
+Argumento de programação errado (id vazio, payload de outro tipo, chave ausente) levanta
+`ArgumentError`.
+
+Depois de `NetworkError` ou `ServerError` numa escrita, o resultado é **desconhecido**:
+a operação pode ter sido efetivada. O mesmo vale para `InvalidResponse` numa criação. A
+gem não repete requisições; reconcilie antes de tentar de novo.
 
 ## Planos, assinantes e chave pública
 
 O payload é um `Hash` com os nomes da API, enviado como veio.
 
 ```ruby
-client = PagBankSDK::Client.new(
-  token: ENV.fetch('PAGBANK_TOKEN'), environment: :sandbox,
-  idempotency_namespace: namespace_uuid, # necessário para `idempotency:` (partes)
-)
-
 public_key = client.public_keys.fetch # String, para cifrar o cartão no navegador
 # client.public_keys.create cria uma chave: só chame quando quiser de fato
 
 plan = client.plans.create(
   { name: 'Mensal', amount: { value: 4990, currency: 'BRL' } }, # centavos
 )
+
+PagBankSDK::Card.security_code('7') # => "007"; sem dígito levanta InvalidInput
 
 card = {
   type: 'CREDIT_CARD',
@@ -89,8 +126,6 @@ client.customers.update_billing_info( # o segundo argumento é o Array
 - Recusa levanta `PagBankSDK::ValidationError`; `error.fields` traz os campos recusados
   (`address`, `phones`...), para a aplicação montar a mensagem.
 - Qualquer 2xx na troca de cartão é sucesso; o `Customer` retornado pode vir vazio.
-- Pontos ainda não confirmados no sandbox: P-2, P-7, P-8, P-15, P-17 e P-19 em
-  [pendências](docs/PENDENCIAS-PAGBANK.md).
 
 ## Listar e buscar assinantes
 
@@ -155,30 +190,97 @@ client.subscriptions.cancel(subscription.id, idempotency: ['cancel', subscriptio
   não conte com elas para evitar repetição.
 - `security_code`, quando informado, precisa ser String de 3 ou 4 dígitos.
 - Escolher o pagamento a estornar e guardar o histórico é da aplicação.
-- Ainda não confirmados: P-2, P-5, P-12 e P-20 em
-  [pendências](docs/PENDENCIAS-PAGBANK.md).
 
 ## Webhook
 
-Verifique a assinatura sobre o corpo **cru**, antes de qualquer parse.
+A notificação vem assinada no header `x-payload-signature`. Verifique sobre o corpo
+**cru**, antes de qualquer parse
+([guia](https://developer.pagbank.com.br/reference/validacao-de-autenticidade)).
+
+### Guarde a chave pública
+
+A gem não faz cache: `fetch_public_key` faz uma requisição a cada chamada. Guarde a chave
+e só busque de novo quando uma assinatura não conferir (a chave pode ter sido renovada).
+O exemplo usa `Rails.cache`; serve qualquer armazenamento compartilhado entre os
+processos.
 
 ```ruby
-public_key = PagBankSDK::Webhook.fetch_public_key(
-  token: ENV.fetch('PAGBANK_TOKEN'), environment: :sandbox, # em produção, base_url
-)
-signature = request.headers['x-payload-signature']
-raw_body = request.raw_post
+class PagBankWebhookKey
+  CACHE = 'pagbank/webhook_public_key'
+  REFRESH = 'pagbank/webhook_public_key/refresh'
 
-if PagBankSDK::Webhook.valid_signature?(raw_body, signature, public_key)
-  event = PagBankSDK::Webhook.parse(raw_body) # JSON inválido levanta InvalidResponse
-  event.resource_id # resource.id
-  event.initial_payment_approved? # subscription.initial sozinho não confirma pagamento
+  def self.authentic?(raw_body, signature)
+    return false if signature.to_s.strip.empty?
+    return true if PagBankSDK::Webhook.valid_signature?(raw_body, signature, current)
+
+    # No máximo uma nova busca a cada 5 minutos: assinatura falsa não pode virar
+    # uma chamada ao PagBank por notificação.
+    return false unless Rails.cache.write(REFRESH, true, unless_exist: true,
+      expires_in: 300)
+
+    PagBankSDK::Webhook.valid_signature?(raw_body, signature, refresh)
+  end
+
+  def self.current
+    Rails.cache.read(CACHE) || refresh
+  end
+
+  # Só grava o que veio com sucesso; em falha, a chave anterior continua no cache.
+  def self.refresh
+    key = PagBankSDK::Webhook.fetch_public_key(
+      token: ENV.fetch('PAGBANK_TOKEN'), environment: :sandbox, # em produção, base_url
+    )
+    Rails.cache.write(CACHE, key)
+    key
+  end
 end
 ```
 
-A assinatura segue a documentação e ainda não foi observada em Assinaturas (P-10); o
-caminho do pagamento usado por `initial_payment_approved?` também falta confirmar (P-16).
-`event.resource` tem dado pessoal e de cartão: não registre sem filtrar.
+O intervalo de 5 minutos é sugestão desta gem. O host de produção da chave não está
+documentado: informe `base_url`.
+
+### Trate a assinatura inválida
+
+```ruby
+def create
+  raw_body = request.raw_post
+  signature = request.headers['x-payload-signature']
+
+  unless PagBankWebhookKey.authentic?(raw_body, signature)
+    Rails.logger.warn('PagBank webhook: invalid signature') # sem o corpo
+    return head :unauthorized
+  end
+
+  event = PagBankSDK::Webhook.parse(raw_body) # JSON inválido levanta InvalidResponse
+  # grave e processe de forma idempotente
+  head :no_content
+end
+```
+
+- `valid_signature?` devolve `false`, sem exceção, para header vazio, Base64 inválido ou
+  chave ilegível. Com várias assinaturas no header, basta uma válida.
+- Sem assinatura válida: não processe, não atualize nada, registre sem o corpo e responda
+  erro de autenticação.
+- Se não houver chave em cache e a busca falhar, o erro sobe: a notificação não é
+  processada.
+- **O header ainda não foi observado em notificações de Assinaturas (P-10).** Confirme no
+  seu ambiente antes de recusar notificações com base nele, e proteja a rota também com
+  HTTP Basic.
+
+### Leia o evento
+
+```ruby
+event.event       # "subscription.recurrence"; constantes em PagBankSDK::Webhook::Events
+event.resource_id # resource.id, não o id do topo
+event.reference_id
+event.customer_id
+event.initial_payment_approved? # subscription.initial sozinho não confirma pagamento
+```
+
+O caminho do pagamento usado por `initial_payment_approved?` não foi confirmado (P-16): o
+método pode devolver sempre `false`. Confirme a cobrança por
+`client.subscriptions.invoices` e `client.invoices.payments`. `event.resource` e
+`event.to_h` têm dado pessoal e de cartão: não registre sem filtrar.
 
 ## Connect
 
@@ -204,9 +306,52 @@ Os hosts são fixos: `environment: :sandbox` usa `sandbox.api.pagseguro.com` e
 `client_id` e `client_secret`, quando informados, não podem ser vazios nem ter espaço ou
 quebra de linha (ao ler de arquivo, use `strip` na aplicação).
 
-## Requisitos
+## Observabilidade
 
-Ruby 3.3 ou mais novo.
+`on_request` é chamado uma vez por requisição do `Client` e do `Connect`, inclusive em
+falha (`fetch_public_key` não tem gancho):
+
+```ruby
+{ service:, method:, endpoint:, path:, request_payload:, response_status:, response_body:,
+  error_message:, idempotency_key:, context: }
+```
+
+`endpoint` é o caminho modelo (`/subscriptions/{id}/cancel`) e `path` o real, sem query.
+Exceção no gancho vira `logger.warn` e não sobe.
+
+## Dados sensíveis
+
+A gem mascara cartão, CVV, credenciais e dado pessoal em `request_payload`,
+`response_body`, `error_message` e nas exceções. O que fica **por sua conta**:
+
+- `context` é devolvido como veio: não ponha dado pessoal nele.
+- `reference_id` e ids não são mascarados: não use dado pessoal neles.
+- `to_h` e os leitores dos objetos (`customer.email`, `event.resource`) devolvem o dado
+  cru; só o `inspect` é seguro.
+- O resultado do `Connect#challenge` traz as credenciais: não as registre.
+- Payloads e variáveis da sua aplicação não passam pelo filtro: no Rails, configure
+  `filter_parameters` e o coletor de erros.
+- O filtro conhece nomes de campo. Dado pessoal em campo de texto livre só é apagado
+  quando repete um valor sensível enviado, ou, em `error_messages[].description`, quando
+  parece e-mail ou número longo.
+
+Mais em [boas práticas](docs/BOAS-PRATICAS.md).
+
+## O que não foi confirmado
+
+Segue a documentação oficial, sem prova por requisição. Detalhes em
+[pendências](docs/PENDENCIAS-PAGBANK.md).
+
+| Área | Em aberto | Pendências |
+|---|---|---|
+| Produção | URL de Assinaturas; campos de faturas e assinaturas | P-1, P-5, P-20 |
+| Cartão | `security_code` como String e junto de `encrypted`; corpo da troca de cartão | P-2, P-7, P-19 |
+| Planos e chave pública | corpo de `POST /plans`; se `public_keys.create` rotaciona e é aceito sem corpo | P-8, P-15, P-17 |
+| Busca | filtro por `q` e `reference_id`, acentos, teto de `limit` | P-3, P-6, P-18 |
+| Escrita | reuso da chave de idempotência; estorno com `amount` | P-9, P-12 |
+| Webhook | header e chave em notificação real; payload de cobrança | P-10, P-13, P-16 |
+| Connect | uso do token e do challenge, validade | P-11 |
+| Conta | a API é só para pessoa jurídica | P-14 |
 
 ## Desenvolvimento
 

@@ -15,9 +15,13 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões em
   registra o `error_message` em vez de sucesso.
 - `Webhook.fetch_public_key`: `public_key` que não seja String levanta `InvalidResponse`.
 - `Webhook.valid_signature?`: chave EC privada como `public_key` devolve `false`.
+- Payload que gera JSON inválido (`to_json` próprio) levanta `InvalidInput` sem citar o
+  conteúdo, em vez de `JSON::ParserError` com trecho do corpo.
 
 ### Adicionado
 
+- README completo: instalação, erros, idempotência, observabilidade, dados sensíveis,
+  guarda da chave pública do webhook, assinatura inválida e o que não foi confirmado.
 - `PagBankSDK::Client`: token, `environment` ou `base_url` (só `https`), timeouts, `logger`
   e `on_request`; sem retry e sem seguir redirect.
 - Erros tipados sob `PagBankSDK::Error`, com `status`, `body`, `errors` e `fields`.
