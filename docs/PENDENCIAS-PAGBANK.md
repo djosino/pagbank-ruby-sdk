@@ -40,6 +40,31 @@ O que não der para validar por requisição segue a documentação oficial.
 | P-19 | `security_code` junto de `encrypted` | a gem aceita e o README orienta enviar os dois | `criar-assinante` e `alterar-dados-de-pagamento-do-assinante` dizem que, com `encrypted`, "nenhum outro parâmetro deverá ser enviado", mas também descrevem `security_code` como obrigatório |
 | P-20 | Campos de `GET /subscriptions/{id}` e de `GET /subscriptions` | lê `id`, `reference_id`, `status`, `customer.id`, `next_invoice_at`, `created_at`; chave `subscriptions` | `consultar-assinatura` e `listar-assinaturas` não têm schema de resposta nem paginação; nomes observados só no sandbox |
 
+## Webhook na documentação (2026-12-05)
+
+Leitura de [`validacao-de-autenticidade`](https://developer.pagbank.com.br/reference/validacao-de-autenticidade),
+sem requisição (P-10):
+
+- Manda guardar a chave em cache e, sem assinatura válida, não processar e responder erro
+  de autenticação (o exemplo usa 401).
+- Renovação por `PUT /public-keys` com `{"type": "webhook"}`, só após sete dias; na
+  transição o header pode trazer a assinatura antiga e a nova. A gem não oferece a
+  renovação.
+- Pede confirmar a URL de produção do endpoint de chaves.
+
+## Não validado no W8 (2026-12-05)
+
+Nenhuma requisição foi feita: `PAGBANK_SANDBOX_TOKEN` não estava no ambiente da sessão.
+Tudo o que está em "Abertas" continua aberto.
+
+| Pendências | O que falta para validar |
+|---|---|
+| P-3, P-6, P-8 (leitura), P-10 (chave), P-16 a P-18, P-20 | token do sandbox; parte são só leituras |
+| P-2, P-7, P-8 (criação), P-9, P-11, P-12, P-15, P-17, P-19 | token do sandbox e autorização do mantenedor para cada escrita |
+| P-10 (header), P-13, P-16 | notificação real em uma URL pública cadastrada |
+| P-1, P-5, P-20 | confirmação de produção, fora do que um agente pode chamar |
+| P-14 | conta de pessoa física |
+
 ## Observado no sandbox em 2026-12-05
 
 Somente leitura, em `sandbox.api.assinaturas.pagseguro.com`. Produção não testada.
