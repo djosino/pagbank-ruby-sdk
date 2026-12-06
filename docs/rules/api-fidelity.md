@@ -24,6 +24,23 @@
 
 **Como verificar**: revisão do PR confere cada comportamento contra a página citada ou o registro em `docs/PENDENCIAS-PAGBANK.md`.
 
+### Meça cada endpoint em separado e varie um fator por vez
+
+**Por quê**: o registro de planos dizia que o filtro `reference_id` seguia "as mesmas regras
+das assinaturas"; a medição da issue #61 (2026-12-06) mostrou `.` recusado em `POST /plans`
+(aceito em `POST /subscriptions`), filtro de planos sem 400 e filtro vazio sem os planos
+sem `reference_id`. Na mesma medição, a variante de controle juntava `.`, `_` e maiúscula,
+foi recusada inteira e uma segunda rodada de escritas foi preciso para isolar o `.`.
+
+**Como aplicar**: o que foi medido em um endpoint não vale para outro, mesmo com o mesmo
+campo e a mesma mensagem de erro. Em teste de valores aceitos, o controle usa só
+caracteres já confirmados naquele endpoint (`[a-z0-9-]`) e cada variante muda um único
+caractere. Registre em `docs/PENDENCIAS-PAGBANK.md` o endpoint, a codificação da query e a
+data de cada fato.
+
+**Como verificar**: revisão do PR confere que cada fato novo em `PENDENCIAS-PAGBANK.md`
+cita o endpoint em que foi medido e que o plano de testes isola as variantes.
+
 ### Fixe host de ambiente só com página oficial e decisão registrada
 
 **Por quê**: `ambientes-disponiveis` não lista Assinaturas; o host de produção

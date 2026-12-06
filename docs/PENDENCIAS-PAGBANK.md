@@ -34,7 +34,7 @@ O que não der para validar por requisição segue a documentação oficial.
 | P-15 | `Content-Type` em `PUT` sem corpo | a gem não define; no Ruby 3.3 o `net/http` acrescenta `application/x-www-form-urlencoded` | se `public_keys.create` (W8) é aceito assim; o cancelamento foi aceito no sandbox (2026-12-05) |
 | P-16 | Pagamento no `subscription.initial` | lê `resource.current_invoice.payments[].status` | o exemplo da página de webhooks não traz `current_invoice`; confirmar o caminho em um payload real |
 | P-21 | Assinatura recém-criada na listagem | `subscriptions.create_or_find` presume que uma assinatura cuja criação deu erro aparece em `GET /subscriptions` com `reference_id` e `customer.id`; observado no sandbox (2026-12-06): depois de um timeout de leitura em que o servidor criou, a primeira listagem seguinte já a trazia | a página `listar-assinaturas` não fala de atraso; confirmar em produção |
-| P-22 | Filtro `reference_id` em `GET /subscriptions` e `GET /plans` | `subscriptions.create_or_find` usa o filtro, pagina e compara por igualdade exata na gem | a página descreve o parâmetro como "destinado a clientes que tiveram seus dados importados". Observado no sandbox (2026-12-06): vale para assinaturas e planos criados pela API, casa por trecho, diferencia caixa, devolve qualquer status e traz o `result_set.total` filtrado; confirmar em produção |
+| P-22 | Filtro `reference_id` em `GET /subscriptions` e `GET /plans` | `subscriptions.create_or_find` usa o filtro, pagina e compara por igualdade exata na gem | a página descreve o parâmetro como "destinado a clientes que tiveram seus dados importados". Observado no sandbox (2026-12-06): vale para assinaturas e planos criados pela API, casa por trecho, diferencia caixa, devolve qualquer status e traz o `result_set.total` filtrado. Em planos, o filtro vazio deixa de fora os planos sem `reference_id` e valor com caractere recusado na criação volta vazio, sem 400 (medição da issue #61); confirmar em produção |
 | P-23 | `total` da busca com `q` | `customers.search` repassa o `result_set.total` como quantidade de achados: no sandbox (2026-12-06) veio filtrado, mas só com resultados de uma página | com o token do sandbox, um termo que case com mais registros que o `limit` (por exemplo `limit=2` e um trecho de nome comum a 3 ou mais assinantes sintéticos): o `total` deve ser igual à soma de `items` de todas as páginas (`offset` 0, 1... até a vazia) e menor que o `total` de `GET /customers` sem filtro. Se não for, `search` passa a devolver `nil`, como em D-8 |
 | P-20 | Campos de `GET /subscriptions/{id}` e de `GET /subscriptions` | lê `id`, `reference_id`, `status`, `customer.id`, `next_invoice_at`, `created_at`; chave `subscriptions` | `consultar-assinatura` e `listar-assinaturas` não têm schema de resposta nem paginação; nomes observados só no sandbox |
 
@@ -125,11 +125,72 @@ assinaturas criadas foram canceladas (7):
 Planos (2026-12-06, sandbox, 9 planos criados e inativados; plano não tem exclusão): o
 `reference_id` é opcional, volta na resposta e **não é único** (mesma chave e mesmo corpo
 deram 3 planos com o mesmo `reference_id`; 4 threads deram 4). `GET /plans` existe: chave
-`plans`, `result_set` com `total`, `offset` e `limit`, filtro `reference_id` com as mesmas
-regras das assinaturas (trecho, caixa, 400 com espaço), e devolve também `INACTIVE`. Com
+`plans`, `result_set` com `total`, `offset` e `limit`, filtro `reference_id` que casa por
+trecho e diferencia caixa, e devolve também `INACTIVE`. Os caracteres aceitos **não** são
+os das assinaturas (medição da issue #61, abaixo). Com
 `read_timeout` curto o `POST` deu `NetworkError`, o servidor criou e o plano já aparecia
 na consulta seguinte. Plano sem `reference_id` não tem o que reconciliar (o `name` também
 repete). A gem não oferece proteção para planos (`ESPECIFICACAO.md` §5).
+
+### Medição da issue #61: planos (sandbox, 2026-12-06)
+
+Escritas autorizadas pelo mantenedor, só no sandbox, com dados sintéticos e `reference_id`
+com prefixo de teste. 14 planos criados, todos inativados no fim (conferido pela listagem);
+nenhuma assinatura criada. Páginas lidas no mesmo dia: `criar-plano`, `listar-planos`,
+`inativar-plano`, `alterar-plano` ([`REFERENCIAS.md`](REFERENCIAS.md)).
+
+- **Caracteres em `POST /plans`.** Aceitos: letras minúsculas e maiúsculas, dígitos, `-` e
+  `_` (o `reference_id` volta igual ao enviado). Recusados com 400 `invalid_parameter`
+  ("It cannot be blank, and it must not contain space characters."): espaço, `.`, `%`,
+  `&`, `+`, `/`, `:`, `#` e acento. Mais de 65 caracteres: 400
+  `invalid_string_max_length`. **Difere das assinaturas**, em que `.` passa: um
+  `reference_id` com `.` vale em `POST /subscriptions` e é recusado em `POST /plans`. A
+  página `criar-plano` só diz "string, máx. 65".
+- **Caracteres no filtro de `GET /plans`.** Com a query codificada pela gem
+  (`URI.encode_www_form`, espaço como `+`), os valores recusados na criação devolveram 0
+  itens e `total` 0, **sem 400**; nas assinaturas o filtro responde 400. O registro
+  anterior ("400 com espaço" no filtro de planos) não foi reproduzido; a codificação usada
+  nele não ficou registrada. Valor aceito na criação é achado pelo filtro com o mesmo valor
+  (1 de 1 para `_`, maiúscula e dígitos). O filtro diferencia caixa (o valor em maiúsculas
+  devolveu 0) e casa por trecho (sem a última letra, achou o plano).
+- **Equivalência.** Listagem completa: 26 planos (16 `ACTIVE`, 10 `INACTIVE`), 6 sem
+  `reference_id`. Para cada um dos 11 `reference_id` distintos, o filtro (todas as páginas)
+  devolveu exatamente os planos cujo `reference_id` contém o valor, com `result_set.total`
+  igual à quantidade.
+- **Paginação filtrada.** 5 planos com o mesmo `reference_id`, `limit=2`: `offset` 0, 1, 2
+  e 3 trouxeram 2, 2, 1 e 0 itens, sem repetição, `total` 5 em todas; o `result_set` repete
+  o `reference_id` pedido. Confirma `offset` como número de página (D-6) também em planos.
+  O teto de `limit` segue aberto (P-3).
+- **Plano `INACTIVE` em `POST /subscriptions`.** 422, `error` `inactivated_plan`,
+  `parameter_name` nulo ("Its plan has been inactivated. Please check other plans in
+  use."), e nenhuma assinatura criada (a listagem pelo `reference_id` dela deu 0). A gem
+  levanta esse 422 como `PagBankSDK::Error` (sem subclasse; issue #66). `PUT /plans/{id}/inactivate`
+  respondeu 2xx com corpo vazio (a página mostra `{}`).
+- **Conferência do corpo.** Resposta do `POST` e itens da listagem têm `amount`,
+  `created_at`, `editable`, `id`, `interval`, `links`, `name`, `payment_method`,
+  `reference_id`, `status`, `trial`, `updated_at`. Dois planos com o mesmo `reference_id`,
+  `amount.value` 100 e 200 e `name` diferentes, voltaram os dois no filtro, cada um com os
+  próprios `amount.value`, `name` e `interval`: dá para conferir o corpo do achado.
+- **`PUT /plans/{id}`** (plano com `editable` `true`, o padrão). Com `reference_id`, `name`,
+  `description`, `amount` e `interval`: 2xx com o plano alterado. Trocar o `reference_id`
+  **move** o plano: o filtro pelo valor antigo deixa de achá-lo. `status` `INACTIVE` inativa
+  e `status` `ACTIVE` **reativa** um plano inativo. Um `PUT` só com `name` foi aceito e
+  manteve `reference_id`, `amount` e `status`, embora a página marque `reference_id`, `name`
+  e `description` como obrigatórios.
+- **Latência e visibilidade.** `POST /plans` levou de 2,6 a 2,7 s (4 medidas). Com
+  `read_timeout` de 1,78 s, duas rodadas: `NetworkError` com `timeout?` verdadeiro, o
+  servidor criou e a primeira consulta ao filtro já trazia o plano (cerca de 5 s depois do
+  início do `POST`, contando a própria consulta).
+- **Plano sem `reference_id`.** O campo não vem na resposta nem na listagem (chave
+  ausente, não `null`). O filtro `reference_id=` vazio devolveu 20 planos, só os que têm
+  `reference_id`, e não o plano sem ele (nas assinaturas o filtro vazio devolve tudo). Não
+  há como reconciliar esse plano: o `name` repete e nenhum filtro o isola.
+
+Segue aberto (issue #67), com o motivo: produção (nada testado lá); `PUT /plans/{id}/activate` (o link
+aparece, a página não foi lida nem chamada); `PUT` em plano com `editable` `false` (não
+criado nesta rodada); plano criado fora da API (painel ou importação) com `.` ou outro
+caractere recusado no `POST`, que o filtro não acharia sem erro (não há como criar pela
+API); teto de `limit` (P-3, 29 planos no sandbox).
 
 Duração das chamadas (2026-12-06, sandbox, issue #52; `read_timeout` de 60 s para medir,
 dados sintéticos, as três assinaturas de teste estornadas e canceladas):
