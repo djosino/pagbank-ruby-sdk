@@ -217,60 +217,73 @@ A notificação vem assinada no header `x-payload-signature`. Verifique sobre o 
 
 A gem não faz cache: `fetch_public_key` faz uma requisição a cada chamada. Guarde a chave
 e só busque de novo quando uma assinatura não conferir (a chave pode ter sido renovada).
-O exemplo usa `Rails.cache`; serve qualquer armazenamento compartilhado entre os
-processos.
+O exemplo guarda na memória do processo, sem depender de framework; com vários processos
+ou servidores, troque `@key` por um armazenamento compartilhado.
 
 ```ruby
-class PagBankWebhookKey
-  CACHE = 'pagbank/webhook_public_key'
-  REFRESH = 'pagbank/webhook_public_key/refresh'
+class WebhookAuthenticator
+  REFRESH_INTERVAL = 300 # segundos; sugestão desta gem
 
-  def self.authentic?(raw_body, signature)
+  def initialize(token:, environment: :sandbox, base_url: nil)
+    @fetch = -> { PagBankSDK::Webhook.fetch_public_key(token:, environment:, base_url:) }
+    @mutex = Mutex.new
+    @key = nil
+    @refreshed_at = nil
+  end
+
+  def authentic?(raw_body, signature)
     return false if signature.to_s.strip.empty?
-    return true if PagBankSDK::Webhook.valid_signature?(raw_body, signature, current)
+    return true if PagBankSDK::Webhook.valid_signature?(raw_body, signature, current_key)
 
-    # No máximo uma nova busca a cada 5 minutos: assinatura falsa não pode virar
-    # uma chamada ao PagBank por notificação.
-    return false unless Rails.cache.write(REFRESH, true, unless_exist: true,
-      expires_in: 300)
-
-    PagBankSDK::Webhook.valid_signature?(raw_body, signature, refresh)
+    # No máximo uma nova busca por intervalo: assinatura falsa não pode virar uma
+    # chamada ao PagBank por notificação.
+    key = refreshed_key
+    !key.nil? && PagBankSDK::Webhook.valid_signature?(raw_body, signature, key)
   end
 
-  def self.current
-    Rails.cache.read(CACHE) || refresh
+  private
+
+  def current_key
+    @mutex.synchronize { @key ||= fetch_and_store }
   end
 
-  # Só grava o que veio com sucesso; em falha, a chave anterior continua no cache.
-  def self.refresh
-    key = PagBankSDK::Webhook.fetch_public_key(
-      token: ENV.fetch('PAGBANK_TOKEN'), environment: :sandbox, # em produção, base_url
-    )
-    Rails.cache.write(CACHE, key)
-    key
+  def refreshed_key
+    @mutex.synchronize do
+      now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      return if @refreshed_at && now - @refreshed_at < REFRESH_INTERVAL
+
+      @refreshed_at = now
+      fetch_and_store
+    end
+  end
+
+  # Só guarda o que veio com sucesso. Falha na busca levanta erro e nunca vira
+  # assinatura aceita; a chave anterior continua guardada.
+  def fetch_and_store
+    @key = @fetch.call
   end
 end
 ```
 
-O intervalo de 5 minutos é sugestão desta gem. O host de produção da chave não está
-documentado: informe `base_url`.
+O host de produção da chave não está documentado: informe `base_url`.
 
 ### Trate a assinatura inválida
 
 ```ruby
-def create
-  raw_body = request.raw_post
-  signature = request.headers['x-payload-signature']
+AUTHENTICATOR = WebhookAuthenticator.new(token: ENV.fetch('PAGBANK_TOKEN'))
 
-  unless PagBankWebhookKey.authentic?(raw_body, signature)
-    Rails.logger.warn('PagBank webhook: invalid signature') # sem o corpo
-    return head :unauthorized
+# Em Rack, Rails, Sinatra... o essencial é o corpo cru e o header.
+def handle_webhook(raw_body, signature) # devolve o status HTTP da resposta
+  unless AUTHENTICATOR.authentic?(raw_body, signature)
+    warn('PagBank webhook: invalid signature') # sem o corpo
+    return 401
   end
 
   event = PagBankSDK::Webhook.parse(raw_body) # JSON inválido levanta InvalidResponse
   # grave e processe de forma idempotente
-  head :no_content
+  204
 end
+# Rails: raw_body = request.raw_post; signature = request.headers['x-payload-signature']
 ```
 
 - `valid_signature?` devolve `false`, sem exceção, para header vazio, Base64 inválido ou
