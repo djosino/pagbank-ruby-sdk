@@ -30,8 +30,8 @@ A interface e o comportamento esperados estão na
 
 Já existem o cliente, o transporte, os erros, o filtro, a chave de idempotência, os objetos
 de leitura, os status, a normalização do CVV, o webhook, o Connect, a criação de planos e
-assinantes, a listagem e a busca de assinantes, a troca de cartão e a chave pública;
-assinaturas, faturas, pagamentos e estorno ainda não.
+assinantes, a listagem e a busca de assinantes, a troca de cartão, a chave pública, as
+assinaturas, as faturas, os pagamentos e o estorno.
 
 ```ruby
 client = PagBankSDK::Client.new(
@@ -122,6 +122,41 @@ result.total # result_set.total, ou nil
   ([P-6 e P-18](docs/PENDENCIAS-PAGBANK.md)). Prefira buscar pelo documento e compare
   `tax_id` ou `reference_id` do resultado antes de usar.
 - O `reference_id` não é mascarado: não use dado pessoal nele.
+
+## Assinaturas, faturas e estorno
+
+```ruby
+subscription = client.subscriptions.create(
+  { reference_id:, plan: { id: plan.id }, customer: { id: customer.id },
+    payment_method: [{ type: 'CREDIT_CARD', card: { security_code: cvv } }] },
+  idempotency: [reference_id],
+)
+
+client.subscriptions.find(subscription.id)
+client.subscriptions.all                      # lista inteira, ou erro; há também `each`
+invoices = client.subscriptions.invoices(subscription.id)
+payments = client.invoices.payments(invoices.first.id)
+
+client.payments.refund( # só estorno total, em centavos
+  payment_id, { amount: { value: 4990, currency: 'BRL' } },
+  idempotency: ['refund', payment_id],
+)
+
+client.subscriptions.cancel(subscription.id, idempotency: ['cancel', subscription.id])
+```
+
+- **O cancelamento é irreversível**: a assinatura não pode ser reativada.
+- Qualquer 2xx no cancelamento e no estorno é sucesso; o objeto retornado pode vir vazio.
+- Depois de `NetworkError` ou `ServerError` ao criar uma assinatura, **reconcilie pelo
+  `reference_id` antes de tentar de novo**:
+  `client.subscriptions.all.select { |s| s.reference_id == reference_id }`. Use um
+  `reference_id` único e sem dado pessoal. O mesmo vale para `InvalidResponse`.
+- A documentação dá validade de 48 h às chaves de cancelamento e estorno: depois disso,
+  não conte com elas para evitar repetição.
+- `security_code`, quando informado, precisa ser String de 3 ou 4 dígitos.
+- Escolher o pagamento a estornar e guardar o histórico é da aplicação.
+- Ainda não confirmados: P-2, P-5, P-12 e P-20 em
+  [pendências](docs/PENDENCIAS-PAGBANK.md).
 
 ## Webhook
 

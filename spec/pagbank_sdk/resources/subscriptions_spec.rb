@@ -1,0 +1,239 @@
+# frozen_string_literal: true
+
+# https://developer.pagbank.com.br/reference/criar-assinatura
+# https://developer.pagbank.com.br/reference/listar-assinaturas
+# https://developer.pagbank.com.br/reference/consultar-assinatura
+# https://developer.pagbank.com.br/reference/cancelar-assinatura
+# https://developer.pagbank.com.br/reference/listar-faturas-de-assinatura
+RSpec.describe PagBankSDK::Resources::Subscriptions do
+  let(:id) { 'SUBS_00000000-0000-0000-0000-000000000000' }
+  let(:base) { "#{ClientHelpers::BASE}/subscriptions" }
+  let(:client) do
+    build_client(idempotency_namespace: '00000000-1111-4222-8333-444444444444')
+  end
+  let(:created) do
+    "{\"id\":\"#{id}\",\"reference_id\":\"ref-1\",\"status\":\"ACTIVE\"," \
+      '"customer":{"id":"CUST_1"}}'
+  end
+
+  def expect_no_request
+    expect(a_request(:any, //)).not_to have_been_made
+  end
+
+  def page(key, ids, total)
+    JSON.generate(key => ids.map { |item| { id: item } }, result_set: { total: })
+  end
+
+  describe '#create' do
+    let(:payload) do
+      { reference_id: 'ref-1', plan: { id: 'PLAN_1' }, customer: { id: 'CUST_1' },
+        payment_method: [{ type: 'CREDIT_CARD', card: { security_code: '047' } }] }
+    end
+
+    def create(data = payload)
+      client.subscriptions.create(data, idempotency_key: 'abc123')
+    end
+
+    it 'posts the payload as given and returns a Subscription' do
+      stub = stub_request(:post, base).with(
+        body: '{"reference_id":"ref-1","plan":{"id":"PLAN_1"},' \
+              '"customer":{"id":"CUST_1"},"payment_method":' \
+              '[{"type":"CREDIT_CARD","card":{"security_code":"047"}}]}',
+        headers: { 'Authorization' => 'Bearer fictitious-token',
+                   'Content-Type' => 'application/json', 'idempotency-key' => 'abc123' },
+      ).to_return(status: 200, body: created)
+
+      subscription = create
+
+      expect(subscription).to have_attributes(
+        id:, reference_id: 'ref-1', status: 'ACTIVE', customer_id: 'CUST_1',
+      )
+      expect(stub).to have_been_requested.once
+      expect(entries.last).to include(
+        service: 'subscriptions.create', method: 'POST', endpoint: '/subscriptions',
+      )
+    end
+
+    it 'keeps the CVV out of the hook, even when echoed' do
+      stub_request(:post, base).to_return(
+        status: 201, body: "{\"id\":\"#{id}\",\"note\":\"047\"}",
+      )
+
+      create
+
+      expect(entries.inspect).not_to include('047')
+    end
+
+    ['', '{}', 'ok', '{"id":""}'].each do |body|
+      it "raises InvalidResponse for a 2xx without id: #{body.inspect}" do
+        stub_request(:post, base).to_return(status: 200, body:)
+
+        expect { create }.to raise_error(PagBankSDK::InvalidResponse)
+      end
+    end
+
+    [47, '47', '12345', nil].each do |code|
+      card = { card: { security_code: code } }
+      {
+        'payment_method' => { payment_method: [card] },
+        'customer.billing_info' => { customer: { billing_info: [card] } },
+      }.each do |where, data|
+        it "refuses #{code.inspect} in #{where} before any request" do
+          expect { create(data) }.to raise_error(PagBankSDK::InvalidInput) { |error|
+            expect(error.message)
+              .to eq('security_code must be a String of 3 or 4 digits')
+          }
+          expect_no_request
+        end
+      end
+    end
+
+    it 'requires an idempotency key' do
+      expect { client.subscriptions.create(payload) }.to raise_error(ArgumentError)
+      expect_no_request
+    end
+
+    it 'refuses a payload that is not a Hash' do
+      expect { create([]) }.to raise_error(ArgumentError)
+      expect_no_request
+    end
+  end
+
+  describe '#find' do
+    it 'gets the subscription by its encoded id' do
+      stub = stub_request(:get, "#{base}/a%2Fb")
+             .with(headers: { 'Authorization' => 'Bearer fictitious-token' })
+             .to_return(body: created)
+
+      expect(client.subscriptions.find('a/b').id).to eq(id)
+      expect(stub).to have_been_requested.once
+      expect(entries.last).to include(endpoint: '/subscriptions/{id}')
+    end
+
+    it 'raises NotFound for the observed 404' do
+      stub_request(:get, "#{base}/#{id}").to_return(
+        status: 404,
+        body: '{"error_messages":[{"error":"subscription_not_found",' \
+              '"parameter_name":"subscription_id"}]}',
+      )
+
+      expect { client.subscriptions.find(id) }.to raise_error(PagBankSDK::NotFound)
+    end
+
+    it 'raises InvalidResponse for a 2xx without id' do
+      stub_request(:get, "#{base}/#{id}").to_return(body: '{}')
+
+      expect { client.subscriptions.find(id) }
+        .to raise_error(PagBankSDK::InvalidResponse)
+    end
+
+    ['', '.', '..', nil].each do |invalid|
+      it "refuses the id #{invalid.inspect} before any request" do
+        expect { client.subscriptions.find(invalid) }.to raise_error(ArgumentError)
+        expect_no_request
+      end
+    end
+  end
+
+  describe 'listing' do
+    def stub_page(offset, ids, total)
+      stub_request(:get, base).with(query: { offset: offset.to_s, limit: '100' })
+                              .to_return(body: page('subscriptions', ids, total))
+    end
+
+    it 'follows the pages by page number' do
+      ids = (1..100).map { |n| "SUBS_#{n}" }
+      stub_page(0, ids, 101)
+      second = stub_page(1, ['SUBS_101'], 101)
+
+      all = client.subscriptions.all
+
+      expect(all.map(&:id)).to eq(ids + ['SUBS_101'])
+      expect(all).to all(be_a(PagBankSDK::Subscription))
+      expect(second).to have_been_requested.once
+    end
+
+    it 'raises instead of returning a part of the list' do
+      stub_page(0, ['SUBS_1'], 2)
+      stub_page(1, [], 2)
+
+      expect { client.subscriptions.all }.to raise_error(PagBankSDK::IncompleteListing)
+    end
+
+    it 'gives each as an Enumerator' do
+      stub_page(0, ['SUBS_1'], 1)
+
+      expect(client.subscriptions.each.map(&:id)).to eq(['SUBS_1'])
+    end
+  end
+
+  describe '#cancel' do
+    let(:url) { "#{base}/#{id}/cancel" }
+
+    it 'puts without body' do
+      vector = '16092672c24950fe9cd39e54923ec3f8'
+      stub = stub_request(:put, url).with(headers: { 'idempotency-key' => vector })
+
+      client.subscriptions.cancel(id, idempotency: ['cancel', id])
+
+      expect(stub).to have_been_requested.once
+      expect(WebMock).to(have_requested(:put, url)
+        .with { |request| request.body.to_s.empty? })
+    end
+
+    ['', '{}', 'ok'].each do |body|
+      it "succeeds on a 2xx with #{body.inspect}" do
+        stub_request(:put, url).to_return(status: 200, body:)
+
+        subscription = client.subscriptions.cancel(id, idempotency_key: 'abc')
+
+        expect(subscription).to be_a(PagBankSDK::Subscription)
+        expect(subscription.id).to be_nil
+      end
+    end
+
+    it 'takes a key of up to 64 characters' do
+      stub_request(:put, url)
+
+      client.subscriptions.cancel(id, idempotency_key: 'a' * 64)
+
+      expect { client.subscriptions.cancel(id, idempotency_key: 'a' * 65) }
+        .to raise_error(ArgumentError)
+      expect(a_request(:put, url)).to have_been_made.once
+    end
+
+    it 'requires an idempotency key' do
+      expect { client.subscriptions.cancel(id) }.to raise_error(ArgumentError)
+      expect_no_request
+    end
+  end
+
+  describe '#invoices' do
+    let(:url) { "#{base}/#{id}/invoices" }
+
+    def stub_page(offset, ids, total)
+      stub_request(:get, url).with(query: { offset: offset.to_s, limit: '100' })
+                             .to_return(body: page('invoices', ids, total))
+    end
+
+    it 'returns every invoice, page by page' do
+      stub_page(0, ['INVO_1'], 2)
+      stub_page(1, ['INVO_2'], 2)
+
+      invoices = client.subscriptions.invoices(id)
+
+      expect(invoices.map(&:id)).to eq(%w[INVO_1 INVO_2])
+      expect(invoices).to all(be_a(PagBankSDK::Invoice))
+      expect(entries.last).to include(endpoint: '/subscriptions/{id}/invoices')
+    end
+
+    ['{}', '{"result_set":{"total":0}}', '{"invoices":null}'].each do |body|
+      it "never reads #{body} as an empty list" do
+        stub_request(:get, url).with(query: hash_including({})).to_return(body:)
+
+        expect { client.subscriptions.invoices(id) }
+          .to raise_error(PagBankSDK::IncompleteListing)
+      end
+    end
+  end
+end

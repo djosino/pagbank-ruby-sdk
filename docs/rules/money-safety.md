@@ -28,7 +28,7 @@
 
 **Por quê**: no W4, a §7 não dizia o que fazer com item sem `id` (todos virariam um só) nem com um `total` que some ou diminui entre páginas; seguir em frente entregaria lista parcial.
 
-**Como aplicar**: item sem `id` e `total` ilegível levantam `IncompleteListing`; vale o maior `total` já visto. Listagem nova usa `Resources::Base#paginate`.
+**Como aplicar**: item sem `id` e `total` ilegível levantam `IncompleteListing`; vale o maior `total` já visto. Listagem paginada nova usa `Resources::Base#paginate`; sem paginação na documentação, `Pagination#single_page`.
 
 **Como verificar**: `spec/pagbank_sdk/pagination_spec.rb`.
 
@@ -54,4 +54,4 @@
 
 **Como aplicar**: `docs/ESPECIFICACAO.md` §4; só criações e leituras levantam `InvalidResponse`.
 
-**Como verificar**: spec de cada um dos três com corpo vazio, `{}` e ilegível: troca de cartão em `spec/pagbank_sdk/resources/customers_spec.rb`; cancelamento e estorno a escrever no W5.
+**Como verificar**: spec de cada um dos três com corpo vazio, `{}` e ilegível: troca de cartão em `spec/pagbank_sdk/resources/customers_spec.rb`; cancelamento em `subscriptions_spec.rb` e estorno em `payments_spec.rb`, na mesma pasta.

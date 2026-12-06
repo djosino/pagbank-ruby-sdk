@@ -111,3 +111,11 @@
 **Como aplicar**: validação de conteúdo do payload usa o `check:` do `Transport`, que recebe o JSON serializado já lido, antes da requisição.
 
 **Como verificar**: `spec/pagbank_sdk/resources/customers_spec.rb`, grupo `security_code`.
+
+### Confira o CVV em toda escrita que leva cartão
+
+**Por quê**: decisão do dono no W5: a especificação só citava os assinantes, mas a assinatura também leva `security_code`, em `payment_method[]` e em `customer.billing_info[]`; um Integer perderia o zero à esquerda sem erro.
+
+**Como aplicar**: endpoint novo com cartão chama `Resources::Base#check_security_codes` no `check:` do `Transport`, em cada caminho do payload que leve `card`.
+
+**Como verificar**: `spec/pagbank_sdk/resources/subscriptions_spec.rb` e `customers_spec.rb`.
