@@ -94,6 +94,12 @@ RSpec.describe PagBankSDK::Transport do
       )
     end
 
+    it 'waits 30 s for an answer by default, so a slow write is not given up on' do
+      create_customer(client)
+
+      expect(connections.first).to have_attributes(read_timeout: 30)
+    end
+
     it 'opens one connection per request' do
       2.times { create_customer(client) }
 

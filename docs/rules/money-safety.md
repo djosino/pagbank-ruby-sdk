@@ -24,6 +24,14 @@
 
 **Como verificar**: `spec/pagbank_sdk/resources/subscriptions_spec.rb`, grupo `#create_or_find`: um exemplo por proteção, inclusive o filtro em toda página e a igualdade exata com itens que só contêm o valor.
 
+### Não deixe o `read_timeout` padrão curto demais para uma escrita
+
+**Por quê**: no sandbox, um `POST /customers` com cartão estourou os 10 s do padrão e o assinante foi criado (issue #52). Timeout curto não evita a escrita, só faz a gem perder o resultado.
+
+**Como aplicar**: o `read_timeout` padrão do `Client` é 30 s (`Client::DEFAULT_READ_TIMEOUT`). Reduzi-lo exige medida no sandbox registrada em `docs/PENDENCIAS-PAGBANK.md`.
+
+**Como verificar**: `spec/pagbank_sdk/transport_spec.rb`, "waits 30 s for an answer by default".
+
 ### Nunca repita requisição automaticamente
 
 **Por quê**: `net/http` repete `GET`, `PUT` e `DELETE` uma vez por padrão; `PUT` aqui cancela assinatura e troca cartão.
