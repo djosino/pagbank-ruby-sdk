@@ -63,6 +63,18 @@ RSpec.describe PagBankSDK::Transport do
     expect(error.cause).to be_nil
   end
 
+  # The parser error would quote the rest of the payload, card data included.
+  it 'does not quote a payload whose own to_json is broken' do
+    broken = Object.new
+    def broken.to_json(*) = '{"security_code":"987" oops}'
+
+    error = capture_error { create_customer(client, payload: { x: broken }) }
+
+    expect(error).to be_a(PagBankSDK::InvalidInput)
+    expect(error.message).to eq('payload cannot be encoded as JSON')
+    expect(error.cause).to be_nil
+  end
+
   describe 'connection' do
     let(:connections) { [] }
 

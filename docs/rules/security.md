@@ -82,7 +82,7 @@
 
 ### Não encadeie exceção que cita dado
 
-**Por quê**: a causa automática do Ruby leva URL com query (rede) ou o valor recusado (`JSON.generate`) para o coletor de erros do consumidor.
+**Por quê**: a causa automática do Ruby leva URL com query (rede) ou o valor recusado (`JSON.generate`) para o coletor de erros do consumidor. A revisão do W8 achou o mesmo na releitura do corpo: um `to_json` próprio e quebrado fazia o `JSON::ParserError` citar o payload.
 
 **Como aplicar**: ao converter exceção em erro da gem, use `cause: nil` e monte a mensagem sem a mensagem original; no `logger.warn`, só o nome da classe.
 

@@ -36,8 +36,7 @@ module PagBankSDK
       payload: nil, idempotency_key: nil, expect: :json, context: {}, check: nil,
       read: nil)
       path = expand(endpoint, params)
-      body = encode(payload)
-      sent = body && JSON.parse(body)
+      body, sent = encode(payload)
       check&.call(sent)
       filter = build_filter(sent, query, headers)
       entry = { service:, method:, endpoint:, path:, request_payload: filter.call(sent),
@@ -84,14 +83,16 @@ module PagBankSDK
       end
     end
 
-    # The generator error quotes the offending value, so it is not chained.
+    # Returns the body and what it holds once read back. Both the generator and the
+    # parser errors quote the payload, so neither is chained.
     def encode(payload)
       return if payload.nil?
       raise ArgumentError, 'payload must be a Hash or an Array' unless
         payload.is_a?(Hash) || payload.is_a?(Array)
 
-      JSON.generate(payload)
-    rescue JSON::GeneratorError, EncodingError
+      body = JSON.generate(payload)
+      [body, JSON.parse(body)]
+    rescue JSON::GeneratorError, JSON::ParserError, EncodingError
       raise InvalidInput.new('payload cannot be encoded as JSON'), cause: nil
     end
 
