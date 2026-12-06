@@ -12,8 +12,9 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões em
   `reference_id` não é único (D-9). O método lista todas as assinaturas e só cria se
   nenhuma tiver o `reference_id`; devolve `SubscriptionResult` (`subscription`, `created?`)
   e levanta `AmbiguousSubscription` quando há mais de uma ou a única é de outro assinante.
-  Não protege chamadas simultâneas; a visibilidade de uma assinatura recém-criada na
-  listagem não foi validada (P-21).
+  Não protege chamadas simultâneas (no sandbox, 4 threads com o mesmo `reference_id` e a
+  mesma chave criaram 4 assinaturas). Validado no sandbox: depois de um timeout em que o
+  servidor criou a assinatura, a listagem seguinte já a trazia (P-21); produção não testada.
 
 - `Connect`: `client_id` e `client_secret` inválidos (vazios, com espaço ou quebra de linha,
   não String) levantam `ArgumentError` em `new`.

@@ -20,7 +20,7 @@
 
 **Por quê**: a mesma chave e o mesmo corpo criaram duas assinaturas no sandbox (D-9), e o `reference_id` não é único. Repetir `create` depois de `NetworkError`, `ServerError` ou `InvalidResponse` pode cobrar duas vezes (issue #51).
 
-**Como aplicar**: reconcilie pela listagem **completa** (`subscriptions.all`), nunca por uma página de busca nem pela chave. `create_or_find` só cria com zero achadas, devolve a única do mesmo `customer.id` e levanta `AmbiguousSubscription` nos outros casos, sem `POST`. Lista parcial é `IncompleteListing` (nunca prova de ausência) e nenhuma requisição é repetida pela gem. Chamadas simultâneas com o mesmo `reference_id` e o atraso da listagem (P-21) são risco que continua com o consumidor; não prometa o contrário na documentação.
+**Como aplicar**: reconcilie pela listagem **completa** (`subscriptions.all`), nunca por uma página de busca nem pela chave. `create_or_find` só cria com zero achadas, devolve a única do mesmo `customer.id` e levanta `AmbiguousSubscription` nos outros casos, sem `POST`. Lista parcial é `IncompleteListing` (nunca prova de ausência) e nenhuma requisição é repetida pela gem. Chamadas simultâneas com o mesmo `reference_id` (no sandbox, 4 threads criaram 4) e um possível atraso da listagem em produção (P-21) são risco que continua com o consumidor; não prometa o contrário na documentação.
 
 **Como verificar**: `spec/pagbank_sdk/resources/subscriptions_spec.rb`, grupo `#create_or_find`: um exemplo por proteção.
 

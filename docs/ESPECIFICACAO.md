@@ -120,8 +120,9 @@ Regras comuns:
   - listagem incompleta ou erro nela: o erro (`IncompleteListing`, `NetworkError`...), sem
     `POST`; falha no `POST` sobe como em `create`, e a gem não repete nenhuma requisição.
   Não protege duas chamadas simultâneas com o mesmo `reference_id` (as duas listagens veem
-  zero): serialize no consumidor. Se a assinatura recém-criada já aparece na listagem é
-  `[ASSUMPTION]` (P-21). No hook, a listagem sai como `subscriptions.reconcile`.
+  zero): serialize no consumidor (no sandbox, 4 threads criaram 4 assinaturas). Depois de um
+  timeout em que o PagBank criou a assinatura, a listagem seguinte já a trazia (P-21,
+  observado no sandbox; produção não testada). No hook, a listagem sai como `subscriptions.reconcile`.
 
 - Payload é um `Hash` com os **nomes da API**, enviado como veio. A gem não renomeia campos.
   Payload de outro tipo (`items` que não é `Array`, na troca de cartão) levanta

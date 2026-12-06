@@ -237,8 +237,9 @@ end
   zero e as duas criam. Serialize por `reference_id` (lock, fila ou índice único no seu
   banco).
 - Custa uma listagem completa por chamada (até 500 páginas): use no caminho de retentativa.
-- Não confirmado: se uma assinatura cuja criação deu erro já aparece na listagem, e em
-  quanto tempo (P-21). Se a conferência ainda não a vê, o mesmo risco de duplicar vale.
+- No sandbox, uma assinatura criada enquanto a gem desistia por timeout já aparecia na
+  listagem seguinte (P-21). Produção não foi testada; se a listagem demorar a mostrá-la, o
+  mesmo risco de duplicar vale.
 - Use `reference_id` único e sem dado pessoal: ele não é mascarado.
 
 ## Webhook

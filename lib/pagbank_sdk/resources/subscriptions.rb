@@ -41,10 +41,11 @@ module PagBankSDK
       # - a listing that cannot be completed: IncompleteListing, and nothing is created.
       # Nothing is repeated by the gem. Two calls at the same time with the same
       # `reference_id` can still both create: serialize them in the application.
-      # [ASSUMPTION https://developer.pagbank.com.br/reference/listar-assinaturas]
-      # P-21: whether a subscription whose creation ended in an error already shows in
-      # the listing, and how soon, is not documented or observed.
-      # TODO: validate in the sandbox before 0.1.0 (docs/DEBITOS.md).
+      # https://developer.pagbank.com.br/reference/listar-assinaturas
+      # P-21, observed in the sandbox: a subscription created while the client gave up
+      # (timeout) showed in the first listing afterwards, a few seconds later. The page
+      # says nothing about it.
+      # TODO: confirm in production before 0.1.0 (docs/DEBITOS.md).
       def create_or_find(payload, idempotency: nil, idempotency_key: nil, context: {})
         check_payload(payload, Hash)
         key = resolve_key(idempotency, idempotency_key)
