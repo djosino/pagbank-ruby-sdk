@@ -12,4 +12,6 @@ O que falta e o efeito hoje. Pago o débito, a linha sai no mesmo PR.
 | TODO: validar o Connect challenge no sandbox (P-11) | Bearer em `/oauth2/token`, campos da resposta, uso na chamada seguinte, validade não observados | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
 | TODO: validar `public_keys.create` (P-8, P-15) | rotação desconhecida; o `PUT` sem corpo pode ser recusado | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
 | TODO: confirmar em produção os campos das faturas (P-5) | `invoices` pode levantar sempre; `amount_cents` pode vir `nil` | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |
+| `create_or_find` não protege chamadas simultâneas com o mesmo `reference_id` | as duas listagens veem zero e as duas criam | o PagBank não tem índice único nem chave que deduplique (D-9); a serialização é do consumidor (README) |
+| TODO: confirmar em produção que a assinatura recém-criada aparece na listagem (P-21) | `create_or_find` logo após uma falha pode não achá-la e duplicar | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md); no sandbox apareceu em segundos |
 | TODO: confirmar em produção os campos da assinatura (P-20) | leitores podem vir `nil`; a listagem pode levantar | antes da 0.1.0, W8 de [`WORKFLOWS.md`](WORKFLOWS.md) |

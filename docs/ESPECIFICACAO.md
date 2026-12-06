@@ -83,6 +83,7 @@ client = PagBankSDK::Client.new(
 | `GET /customers` com `q` | `customers.search(term, offset: nil, limit: nil)` | não | uma página, `SearchResult(items, total)`; `q` vai no header, como documentado, sem as marcas de acento (D-10); `offset` é o número da página |
 | `GET /customers` com `reference_id` | `customers.search_by_reference_id(reference_id, offset: nil, limit: nil)` | não | uma página, `SearchResult`; query, máx. 65; `total` conta todos os assinantes, não os encontrados (D-8) |
 | `POST /subscriptions` | `subscriptions.create(payload)` | sim | `reference_id` (máx. 65), `plan.id`, `customer.id`, `payment_method[]` |
+| `GET /subscriptions` + `POST /subscriptions` | `subscriptions.create_or_find(payload)` | sim | lista **todas** (§7), cria só se nenhuma tiver o `reference_id`; devolve `SubscriptionResult(subscription, created?)`; veja abaixo |
 | `GET /subscriptions` | `subscriptions.each` / `.all` | não | chave `subscriptions`; pagina como `customers` (observado) |
 | `GET /subscriptions/{id}` | `subscriptions.find(id)` | não | campos em `PENDENCIAS-PAGBANK.md`; inexistente: 404 |
 | `PUT /subscriptions/{id}/cancel` | `subscriptions.cancel(id)` | sim (máx. 64) | sem corpo; irreversível |
@@ -106,6 +107,23 @@ Regras comuns:
 - `customers.search` e `search_by_reference_id` devolvem uma página: **não prova ausência**. Antes de criar assinante, o
   consumidor varre `customers.all`. A gem não confere `tax_id`; quem compara é o consumidor.
 
+- `subscriptions.create_or_find` é o caminho para repetir uma criação que pode ter
+  acontecido (`NetworkError`, `ServerError`, `InvalidResponse` em `create`; D-9). Antes de
+  qualquer requisição exige `reference_id` (String não vazia, até 65) e `customer.id`
+  (String não vazia) no payload, além da chave e do `security_code` como em `create`
+  (`InvalidInput` ou `ArgumentError`). Depois lista tudo (§7) e compara `reference_id` por
+  igualdade exata, com qualquer status:
+  - nenhuma: `POST /subscriptions` com a mesma chave; `created?` verdadeiro;
+  - uma, com o mesmo `customer.id`: devolve a existente, `created?` falso, sem `POST`;
+  - uma de outro `customer.id` (ou sem `customer`) ou mais de uma: `AmbiguousSubscription`
+    (`ids`; a mensagem não traz `reference_id` nem dado pessoal), sem `POST`;
+  - listagem incompleta ou erro nela: o erro (`IncompleteListing`, `NetworkError`...), sem
+    `POST`; falha no `POST` sobe como em `create`, e a gem não repete nenhuma requisição.
+  Não protege duas chamadas simultâneas com o mesmo `reference_id` (as duas listagens veem
+  zero): serialize no consumidor (no sandbox, 4 threads criaram 4 assinaturas). Depois de um
+  timeout em que o PagBank criou a assinatura, a listagem seguinte já a trazia (P-21,
+  observado no sandbox; produção não testada). No hook, a listagem sai como `subscriptions.reconcile`.
+
 - Payload é um `Hash` com os **nomes da API**, enviado como veio. A gem não renomeia campos.
   Payload de outro tipo (`items` que não é `Array`, na troca de cartão) levanta
   `ArgumentError` antes da requisição.
@@ -128,7 +146,7 @@ Regras comuns:
   valor na mensagem.
 - A doc de cancelamento e de estorno informa validade de 48 h: depois disso, não conte com
   a chave para evitar repetição. O erro `idempotency_key_in_use` (HTTP 409) é documentado
-  em outra API. **A chave não deduplica** no sandbox: `POST /plans` e `POST /subscriptions` criaram um segundo objeto com a mesma chave e o mesmo corpo (D-9); o `reference_id` também não é único. Quem repete uma escrita reconcilia antes. Chave explícita: só alfanumérico.
+  em outra API. **A chave não deduplica** no sandbox: `POST /plans` e `POST /subscriptions` criaram um segundo objeto com a mesma chave e o mesmo corpo (D-9); o `reference_id` também não é único. Quem repete uma escrita reconcilia antes; para assinatura, `subscriptions.create_or_find` (§5) faz isso. Chave explícita: só alfanumérico.
 
 Vetores obrigatórios, com o namespace fictício `00000000-1111-4222-8333-444444444444`
 (o consumidor testa a equivalência com o namespace dele):
@@ -206,6 +224,7 @@ Status ficam como a String da API (constantes em `PagBankSDK::Status::Subscripti
 | `InvalidResponse` | 2xx ilegível ou sem o campo esperado (§4) |
 | `InvalidInput` | valor recusado pela gem antes da requisição (§12) |
 | `IncompleteListing` | proteções da §7 |
+| `AmbiguousSubscription` (`#ids`) | `create_or_find`: mais de uma assinatura com o `reference_id`, ou a única é de outro assinante (§5) |
 
 `Error#status`, `#body` (filtrado), `#errors` (de `error_messages[]`: `code`, `error`,
 `description`, `parameter_name`), `#fields` (cada `parameter_name` cortado no primeiro `.`

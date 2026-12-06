@@ -7,6 +7,15 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões em
 
 ### Corrigido
 
+- `client.subscriptions.create_or_find`: repetir `subscriptions.create` depois de falha
+  podia duplicar a assinatura, porque a chave de idempotência não deduplica e o
+  `reference_id` não é único (D-9). O método lista todas as assinaturas e só cria se
+  nenhuma tiver o `reference_id`; devolve `SubscriptionResult` (`subscription`, `created?`)
+  e levanta `AmbiguousSubscription` quando há mais de uma ou a única é de outro assinante.
+  Não protege chamadas simultâneas (no sandbox, 4 threads com o mesmo `reference_id` e a
+  mesma chave criaram 4 assinaturas). Validado no sandbox: depois de um timeout em que o
+  servidor criou a assinatura, a listagem seguinte já a trazia (P-21); produção não testada.
+
 - `Connect`: `client_id` e `client_secret` inválidos (vazios, com espaço ou quebra de linha,
   não String) levantam `ArgumentError` em `new`.
 - `Connect`: chave RSA com menos de 2048 bits é recusada em `new`, `decrypt` e

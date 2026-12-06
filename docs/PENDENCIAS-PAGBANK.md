@@ -16,7 +16,7 @@ O que não der para validar por requisição segue a documentação oficial.
 | D-6 | `offset` nas listagens | "Número da página que deseja consultar [...] igual ou maior que zero, representando o deslocamento da página desejada" | confirma o **número da página**, a partir de 0: com `limit=2`, `offset=1` traz o 3º e o 4º itens (sandbox, 2026-12-05) |
 | D-7 | `result_set` | `total` documentado em assinantes e pagamentos da fatura | `customers` e `subscriptions` enviam `total`, `offset`, `limit`; `invoices` e `payments` só `total` (sandbox, 2026-12-05) |
 | D-8 | `total` da busca por `reference_id` | `result_set.total` da listagem de assinantes | com `reference_id` o `total` vem sem filtro: 10, com 1 item (sandbox, 2026-12-06) |
-| D-9 | Chave de idempotência | a chave evita repetição | repetir a mesma chave e o mesmo corpo criou **outro** plano e **outra** assinatura (as duas com o mesmo `reference_id`, que também não é único). Em assinantes, estorno e cancelamento a segunda chamada foi recusada por regra de negócio (409 de `tax_id` repetido, 400 "já estornado", 409 de status final), sem erro de chave em uso (sandbox, 2026-12-06) |
+| D-9 | Chave de idempotência | a chave evita repetição | repetir a mesma chave e o mesmo corpo criou **outro** plano e **outra** assinatura (as duas com o mesmo `reference_id`, que também não é único). Em assinantes, estorno e cancelamento a segunda chamada foi recusada por regra de negócio (409 de `tax_id` repetido, 400 "já estornado", 409 de status final), sem erro de chave em uso. Quatro threads simultâneas com a mesma chave e o mesmo corpo criaram **quatro** assinaturas (sandbox, 2026-12-06) |
 | D-10 | Termo com acento em `q` | `q` filtra assinantes | `José` (UTF-8 ou NFD) não acha o assinante `José Sintético Teste`; `Jose` acha; em ISO-8859-1 o sandbox responde 403. A gem remove as marcas de acento latinas do termo antes de enviar, e `José` passou a achar (2026-12-06) |
 
 ## Abertas
@@ -33,6 +33,8 @@ O que não der para validar por requisição segue a documentação oficial.
 | P-14 | Conta PF | não suportada | a doc diz que a API é só para PJ (401/403) |
 | P-15 | `Content-Type` em `PUT` sem corpo | a gem não define; no Ruby 3.3 o `net/http` acrescenta `application/x-www-form-urlencoded` | se `public_keys.create` (W8) é aceito assim; o cancelamento foi aceito no sandbox (2026-12-05) |
 | P-16 | Pagamento no `subscription.initial` | lê `resource.current_invoice.payments[].status` | o exemplo da página de webhooks não traz `current_invoice`; confirmar o caminho em um payload real |
+| P-21 | Assinatura recém-criada na listagem | `subscriptions.create_or_find` presume que uma assinatura cuja criação deu erro aparece em `GET /subscriptions` com `reference_id` e `customer.id`; observado no sandbox (2026-12-06): depois de um timeout de leitura em que o servidor criou, a primeira listagem seguinte já a trazia | a página `listar-assinaturas` não fala de atraso; confirmar em produção |
+| P-22 | Filtro `reference_id` em `GET /subscriptions` | a gem não usa: lista tudo e filtra na gem (`create_or_find`) | a página lista o parâmetro `reference_id` ("destinado a clientes que tiveram seus dados importados"). No sandbox (2026-12-06) ele filtrou assinaturas criadas pela API e o `result_set.total` veio filtrado (1 e 0), ao contrário do D-8. Decidir se `create_or_find` passa a usar o filtro (uma requisição em vez de até 500 páginas); falta saber se vale em produção e para assinaturas que não foram importadas |
 | P-20 | Campos de `GET /subscriptions/{id}` e de `GET /subscriptions` | lê `id`, `reference_id`, `status`, `customer.id`, `next_invoice_at`, `created_at`; chave `subscriptions` | `consultar-assinatura` e `listar-assinaturas` não têm schema de resposta nem paginação; nomes observados só no sandbox |
 
 ## Webhook na documentação (2026-12-05)
@@ -94,6 +96,22 @@ aprovado (cifrado no navegador):
   uma segunda assinatura (as duas canceladas depois); `POST /customers` devolveu 409 pelo
   `tax_id` repetido; o estorno repetido devolveu 400 "já estornado"; o segundo cancelamento
   devolveu 409 por status final. Nenhum erro de "chave em uso" apareceu.
+
+Validação do P-21 e da concorrência (2026-12-06), no sandbox, com `reference_id` sintético
+`p21-...`, um assinante e um plano que já existiam e o cartão de teste guardado. Todas as
+assinaturas criadas foram canceladas (7):
+
+- `create_or_find` com a lista vazia criou (ACTIVE); a listagem seguinte já a trazia com
+  `reference_id` e `customer.id`, e um segundo `create_or_find` não enviou nada.
+- `POST` com `read_timeout` de 1 ms: `NetworkError` (timeout) e o servidor **não** criou
+  nada (não apareceu em 60 s); o `create_or_find` seguinte criou uma só.
+- `POST` com `read_timeout` de 4 s (a criação leva cerca de 10 s): `NetworkError` (timeout),
+  o servidor criou, a primeira listagem seguinte (cerca de 8 s depois do início) já a
+  trazia e o `create_or_find` devolveu a existente (`created?` falso). É o caso do P-21.
+- Quatro `create_or_find` simultâneos (threads) com o mesmo `reference_id` e a mesma chave:
+  as quatro listagens viram zero e as quatro criaram. O `create_or_find` seguinte levantou
+  `AmbiguousSubscription` com os quatro ids.
+- `GET /subscriptions?reference_id=`: filtra e o `total` vem filtrado (P-22).
 
 Segue aberto, com o motivo:
 
