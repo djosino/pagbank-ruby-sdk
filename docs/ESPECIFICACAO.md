@@ -48,8 +48,9 @@ client = PagBankSDK::Client.new(
 
 - Exige `environment` **ou** `base_url`: nunca cair no sandbox em silêncio. Sem nenhum,
   `ArgumentError`.
-- Sandbox: `https://sandbox.api.assinaturas.pagseguro.com`. Produção
-  `:production` só existe depois de confirmada a URL (P-1); até lá exige `base_url`.
+- Sandbox: `https://sandbox.api.assinaturas.pagseguro.com`. Produção:
+  `https://api.assinaturas.pagseguro.com`, da página `criptografia-e-chave-publica`, por
+  decisão do mantenedor (P-1); ainda não observada em requisição.
 - `base_url` precisa ser `https`, sem usuário, query ou fragmento; quando informada, vale
   no lugar de `environment`.
 - As duas regras (um de `environment`/`base_url`, sem padrão; só `https`) valem também para

@@ -24,6 +24,20 @@
 
 **Como verificar**: revisão do PR confere cada comportamento contra a página citada ou o registro em `docs/PENDENCIAS-PAGBANK.md`.
 
+### Fixe host de ambiente só com página oficial e decisão registrada
+
+**Por quê**: `ambientes-disponiveis` não lista Assinaturas; o host de produção
+(`api.assinaturas.pagseguro.com`) vem só da página de criptografia (P-1). Trocar por
+`api.pagseguro.com` "porque é o host geral" mandaria toda chamada de produção para outra API.
+O mesmo vale para o Connect (P-11), cujas páginas divergem.
+
+**Como aplicar**: host novo ou trocado em `SUBSCRIPTION_HOSTS` ou `Connect::HOSTS` só com a
+URL da página no comentário e a decisão do mantenedor, datada, na pendência; sem isso, o
+ambiente não existe e o consumidor passa `base_url`. Nunca chame produção para confirmar.
+
+**Como verificar**: `spec/conventions/protocol_spec.rb` exige cada host fixado citado em
+`docs/PENDENCIAS-PAGBANK.md`.
+
 ### Tire o caminho de cada campo do schema daquele objeto
 
 **Por quê**: o pagamento da fatura não tem `amount` no topo, como fatura e estorno: o valor vem em `invoice.amount.value`. Presumir a mesma forma faria o valor chegar `nil`.

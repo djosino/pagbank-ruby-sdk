@@ -20,4 +20,14 @@ RSpec.describe 'PagBank protocol conventions' do
 
     expect(users).to eq([RepoRoot.join('lib/pagbank_sdk/http.rb')])
   end
+
+  # A fixed host needs an official page and a recorded maintainer decision
+  # (docs/rules/api-fidelity.md, P-1 and P-11).
+  it 'records every fixed environment host in docs/PENDENCIAS-PAGBANK.md' do
+    pending_doc = File.read(RepoRoot.join('docs/PENDENCIAS-PAGBANK.md'))
+    hosts = [PagBankSDK::Configuration::SUBSCRIPTION_HOSTS, PagBankSDK::Connect::HOSTS]
+            .flat_map(&:values).map { |url| URI(url).host }
+
+    expect(hosts.reject { |host| pending_doc.include?("`#{host}`") }).to be_empty
+  end
 end

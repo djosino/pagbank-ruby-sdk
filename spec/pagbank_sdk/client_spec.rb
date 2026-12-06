@@ -15,6 +15,12 @@ RSpec.describe PagBankSDK::Client do
         .to eq('https://sandbox.api.assinaturas.pagseguro.com')
     end
 
+    # https://developer.pagbank.com.br/docs/criptografia-e-chave-publica (P-1)
+    it 'uses the documented production host' do
+      expect(new_client(environment: :production).base_url)
+        .to eq('https://api.assinaturas.pagseguro.com')
+    end
+
     it 'lets base_url override the environment' do
       client = new_client(environment: :production, base_url: 'https://example.test/api/')
 
@@ -28,7 +34,7 @@ RSpec.describe PagBankSDK::Client do
       end
     end
 
-    [nil, :production, :staging, 'sandbox'].each do |environment|
+    [nil, :staging, 'sandbox', 'production'].each do |environment|
       it "rejects environment #{environment.inspect} without base_url" do
         expect { new_client(environment:) }.to raise_error(ArgumentError, /base_url/)
       end

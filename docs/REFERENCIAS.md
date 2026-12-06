@@ -1,6 +1,7 @@
 # Referências
 
-Consultadas em 2026-12-05. Índice completo: <https://developer.pagbank.com.br/llms.txt>.
+Consultadas em 2026-12-05; `ambientes-disponiveis` e `criptografia-e-chave-publica`
+relidas em 2026-12-06 (P-1). Índice completo: <https://developer.pagbank.com.br/llms.txt>.
 
 ## Guias
 

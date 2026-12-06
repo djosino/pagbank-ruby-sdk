@@ -23,7 +23,7 @@ O que não der para validar por requisição segue a documentação oficial.
 
 | # | Assunto | Escolha atual | O que confirmar |
 |---|---|---|---|
-| P-1 | URL de produção de Assinaturas | não fixada; exige `base_url` | host oficial (página "Ambientes disponíveis") |
+| P-1 | URL de produção de Assinaturas | `:production` = `api.assinaturas.pagseguro.com` (https), por decisão do mantenedor (2026-12-06). Fonte: [`criptografia-e-chave-publica`](https://developer.pagbank.com.br/docs/criptografia-e-chave-publica), que dá esse host para criar a chave pública em produção; o host de sandbox segue o mesmo padrão. [`ambientes-disponiveis`](https://developer.pagbank.com.br/docs/ambientes-disponiveis) não lista Assinaturas (só `api.pagseguro.com` e `secure.api.pagseguro.com`) | que o host responde aos demais endpoints de Assinaturas na primeira chamada real de produção |
 | P-3 | Máximo de `limit` (o `offset` está resolvido em D-6) | `limit=100` | `limit=1000` e `limit=100000` são aceitos (o `result_set.limit` repete o valor), mas o sandbox tinha só 10 registros: o teto real é desconhecido. Não afeta a completude, conferida por `total` e página vazia |
 | P-5 | Campos das faturas | chave `invoices`, campo `occurrence` (observados no sandbox, 2026-12-05) | sem schema na doc; falta confirmar em produção e se o valor é `amount.value` |
 | P-8 | `/public-keys` | `GET` lê (observado em 2026-12-06: Base64 de DER de uma chave RSA) (página `consultar-chave-publica-pagamento-recorrente`: `public_key`, `created_at`; observado: `public_key`, `links`), `PUT` sem corpo cria | se o `PUT` rotaciona a chave (a página não diz) |
@@ -57,7 +57,7 @@ e de [`testar-sua-integracao-pagamentos-recorrentes`](https://developer.pagbank.
 - A cifragem é feita no navegador, com `PagSeguro.encryptCard` (script oficial do PagBank). A
   documentação não descreve o texto cifrado nem dá exemplo de servidor: a gem não cifra.
 - A página cita `https://api.assinaturas.pagseguro.com` para criar a chave em produção:
-  evidência para P-1, ainda sem decisão do mantenedor.
+  adotada como host de `:production` (P-1, decisão do mantenedor em 2026-12-06).
 - Cartões de teste: aprovado `5555666677778884`, negado `5200489065784203`; CVV `123`,
   validade `12/2026`.
 
