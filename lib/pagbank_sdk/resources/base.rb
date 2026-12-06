@@ -19,9 +19,10 @@ module PagBankSDK
       private
 
       # A lazy listing of `record` objects: see Pagination. The Array is under `key`.
-      def paginate(key, record, **request)
+      # `filter` goes on every page, beside `offset` and `limit`.
+      def paginate(key, record, filter: {}, **request)
         pages = Pagination.new(key) do |query|
-          @client.request(method: 'GET', query:, **request)
+          @client.request(method: 'GET', query: filter.merge(query), **request)
         end
         Enumerator.new do |yielder|
           pages.each { |item| yielder << record.new(item) }

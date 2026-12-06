@@ -76,14 +76,14 @@ client = PagBankSDK::Client.new(
 
 | Método e caminho | Método Ruby | Idempotência | Observação |
 |---|---|---|---|
-| `POST /plans` | `plans.create(payload)` | opcional | `name` e `amount {value, currency}` obrigatórios |
+| `POST /plans` | `plans.create(payload)` | opcional | `name` e `amount {value, currency}` obrigatórios; `reference_id` opcional e **não único**; repetir o `POST` duplica o plano, e a gem não reconcilia (D-9) |
 | `POST /customers` | `customers.create(payload)` | sim | `billing_info[].card.encrypted`; com `encrypted`, nenhum outro dado de cartão além do `security_code` (aceito no sandbox) |
 | `PUT /customers/{id}/billing_info` | `customers.update_billing_info(id, items)` | sim | corpo é o **array** |
 | `GET /customers` | `customers.each` / `.all` | não | `offset` (número da página), `limit`; chave `customers`, `result_set.total` |
 | `GET /customers` com `q` | `customers.search(term, offset: nil, limit: nil)` | não | uma página, `SearchResult(items, total)`; `q` vai no header, como documentado, sem as marcas de acento (D-10); `offset` é o número da página |
 | `GET /customers` com `reference_id` | `customers.search_by_reference_id(reference_id, offset: nil, limit: nil)` | não | uma página, `SearchResult`; query, máx. 65; `total` conta todos os assinantes, não os encontrados (D-8) |
 | `POST /subscriptions` | `subscriptions.create(payload)` | sim | `reference_id` (máx. 65), `plan.id`, `customer.id`, `payment_method[]` |
-| `GET /subscriptions` + `POST /subscriptions` | `subscriptions.create_or_find(payload)` | sim | lista **todas** (§7), cria só se nenhuma tiver o `reference_id`; devolve `SubscriptionResult(subscription, created?)`; veja abaixo |
+| `GET /subscriptions` + `POST /subscriptions` | `subscriptions.create_or_find(payload)` | sim | lista as que o filtro `reference_id` devolve, todas as páginas (§7), e cria só se nenhuma tiver o `reference_id`; devolve `SubscriptionResult(subscription, created?)`; veja abaixo |
 | `GET /subscriptions` | `subscriptions.each` / `.all` | não | chave `subscriptions`; pagina como `customers` (observado) |
 | `GET /subscriptions/{id}` | `subscriptions.find(id)` | não | campos em `PENDENCIAS-PAGBANK.md`; inexistente: 404 |
 | `PUT /subscriptions/{id}/cancel` | `subscriptions.cancel(id)` | sim (máx. 64) | sem corpo; irreversível |
@@ -111,8 +111,10 @@ Regras comuns:
   acontecido (`NetworkError`, `ServerError`, `InvalidResponse` em `create`; D-9). Antes de
   qualquer requisição exige `reference_id` (String não vazia, até 65) e `customer.id`
   (String não vazia) no payload, além da chave e do `security_code` como em `create`
-  (`InvalidInput` ou `ArgumentError`). Depois lista tudo (§7) e compara `reference_id` por
-  igualdade exata, com qualquer status:
+  (`InvalidInput` ou `ArgumentError`). Depois pede `GET /subscriptions?reference_id=...`, todas as
+  páginas (§7, com o `total` filtrado), e compara `reference_id` por igualdade exata, com
+  qualquer status; o filtro casa por trecho e diferencia caixa (P-22), então só serve
+  para reduzir a lista e a comparação é da gem:
   - nenhuma: `POST /subscriptions` com a mesma chave; `created?` verdadeiro;
   - uma, com o mesmo `customer.id`: devolve a existente, `created?` falso, sem `POST`;
   - uma de outro `customer.id` (ou sem `customer`) ou mais de uma: `AmbiguousSubscription`

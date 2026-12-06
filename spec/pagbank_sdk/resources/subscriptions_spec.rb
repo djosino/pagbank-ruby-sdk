@@ -116,11 +116,11 @@ RSpec.describe PagBankSDK::Resources::Subscriptions do
       { id: subscription_id, reference_id:, status:, customer: { id: customer } }
     end
 
-    def stub_listing(items, offset: 0, total: items.size)
-      stub_request(:get, base).with(query: { offset: offset.to_s, limit: '100' })
-                              .to_return(body: JSON.generate(
-                                subscriptions: items, result_set: { total: },
-                              ))
+    # The filter goes on every page (P-22): a stub without it does not match.
+    def stub_listing(items, offset: 0, total: items.size, reference_id: 'ref-1')
+      stub_request(:get, base)
+        .with(query: { reference_id:, offset: offset.to_s, limit: '100' })
+        .to_return(body: JSON.generate(subscriptions: items, result_set: { total: }))
     end
 
     def stub_create(**)
@@ -142,12 +142,25 @@ RSpec.describe PagBankSDK::Resources::Subscriptions do
           .to eq([['subscriptions.reconcile', 'GET'], ['subscriptions.create', 'POST']])
       end
 
-      it 'matches the reference_id exactly' do
+      # The PagBank filter matches any reference_id that contains the value (P-22).
+      it 'matches the reference_id exactly, whatever else the filter returns' do
         stub_listing([item(other, reference_id: 'REF-1'),
-                      item("#{other}2", reference_id: 'ref-10')])
-        stub_create
+                      item("#{other}2", reference_id: 'ref-10'),
+                      item("#{other}3", reference_id: 'xref-1')], total: 3)
+        stub = stub_create
 
         expect(create_or_find).to be_created
+        expect(stub).to have_been_requested.once
+      end
+
+      it 'asks only for the reference_id of the payload, 100 per page' do
+        stub_listing([])
+        stub_create
+
+        create_or_find
+
+        expect(WebMock).to have_requested(:get, base)
+          .with(query: { reference_id: 'ref-1', offset: '0', limit: '100' }).once
       end
 
       it 'takes a payload with String keys' do
@@ -220,6 +233,16 @@ RSpec.describe PagBankSDK::Resources::Subscriptions do
         expect(a_request(:post, base)).not_to have_been_made
       end
 
+      it 'raises the error of a filter the PagBank refuses and creates nothing' do
+        refusal = '{"error_messages":[{"error":"invalid_parameter",' \
+                  '"parameter_name":"reference_id"}]}'
+        stub_request(:get, base).with(query: hash_including(reference_id: 'ref-1'))
+                                .to_return(status: 400, body: refusal)
+
+        expect { create_or_find }.to raise_error(PagBankSDK::ValidationError)
+        expect(a_request(:post, base)).not_to have_been_made
+      end
+
       it 'raises the listing error and creates nothing' do
         stub_request(:get, base).with(query: hash_including({})).to_return(status: 500)
 
@@ -271,7 +294,7 @@ RSpec.describe PagBankSDK::Resources::Subscriptions do
       end
 
       it 'takes a reference_id of 65 characters' do
-        stub_listing([])
+        stub_listing([], reference_id: 'a' * 65)
         stub_create
 
         expect(create_or_find(payload.merge(reference_id: 'a' * 65))).to be_created
