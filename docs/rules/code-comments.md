@@ -2,7 +2,7 @@
 
 ### Escreva o porquê vigente, não a história do código
 
-**Por quê**: no app consumidor, comentários que narravam story e revisão envelheceram e passaram a enganar.
+**Por quê**: comentários que narram story e revisão envelhecem e passam a enganar; o mantenedor já viu isso acontecer em outro código.
 
 **Como aplicar**: o comentário diz a restrição, a armadilha ou a decisão que vale hoje. Não cite story, code-review nem correct-course: a história fica no git e no PR. Mudou o código, atualize ou apague o comentário no mesmo commit.
 

@@ -23,11 +23,6 @@ Antes do merge, uma sessão **nova** revisa o PR contra a especificação, as ru
 fontes, procurando: cobrança em dobro, lista parcial, dado sensível em log ou erro,
 comportamento sem fonte.
 
-## Depois da 0.1.0
-
-A adoção no app consumidor é planejada no tracker dele, depois da publicação: a gem vem
-primeiro e o app não cria cliente próprio.
-
 ## Workflows do GitHub Actions
 
 | Arquivo | Quando | Faz |
@@ -39,6 +34,6 @@ primeiro e o app não cria cliente próprio.
 
 ```text
 Implemente o workflow W<n> de docs/WORKFLOWS.md. Leia AGENTS.md, as rules e a seção citada
-de docs/ESPECIFICACAO.md. Use os services PagBank do app consumidor só
-como referência de comportamento observado. Branch, PR, `just ci` verde, sem push na main.
+de docs/ESPECIFICACAO.md. Comportamento observado vem só de
+docs/PENDENCIAS-PAGBANK.md. Branch, PR, `just ci` verde, sem push na main.
 ```

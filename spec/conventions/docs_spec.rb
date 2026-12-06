@@ -60,6 +60,23 @@ module DocsRules
                 .map { |part| "#{File.basename(path)}: rule '#{title}' missing #{part}" }
     end
   end
+
+  # Wording that ties the docs to one application using the gem. Narrow on
+  # purpose: "GitHub App" or `app_id` must still pass.
+  SPECIFIC_CONSUMER = /
+    \bapps?\s+(?:consumidor|atual)
+    | \b(?:o|do|no|ao|pelo|num|um)\s+apps?\b
+    | \baplicaç(?:ão|ões)\s+consumidoras?
+  /xi
+
+  # Whole file, code fences included: the agent prompts live in fences.
+  def consumer_violations(path)
+    File.readlines(path, chomp: true).each_with_index.filter_map do |line, index|
+      next unless line.match?(SPECIFIC_CONSUMER)
+
+      "#{File.basename(path)}:#{index + 1}: names a specific consumer: #{line.strip}"
+    end
+  end
 end
 
 RSpec.describe 'Documentation conventions' do
@@ -124,6 +141,28 @@ RSpec.describe 'Documentation conventions' do
       violations = DocsRules.rule_violations(invalid_doc('rule_complete.md'))
 
       expect(violations).to be_empty
+    end
+  end
+
+  describe 'consumer-neutral wording' do
+    documents = Dir[
+      RepoRoot.join('*.md'),
+      RepoRoot.join('docs/**/*.md'),
+      RepoRoot.join('.github/pull_request_template.md'),
+    ]
+
+    documents.each do |path|
+      it "#{path.delete_prefix("#{RepoRoot::PATH}/")} names no specific consumer" do
+        expect(DocsRules.consumer_violations(path)).to be_empty
+      end
+    end
+
+    it 'flags a specific consumer in and out of fences, sparing neutral wording' do
+      violations = DocsRules.consumer_violations(invalid_doc('specific_consumer.md'))
+
+      lines = violations.map { |violation| violation.split(':')[1] }
+
+      expect(lines).to eq(%w[3 6 9])
     end
   end
 end

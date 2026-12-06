@@ -2,7 +2,7 @@
 
 ### Use só a stdlib no runtime
 
-**Por quê**: o app consumidor roda Rails 8.1; dependência de runtime pode conflitar com as dele.
+**Por quê**: a gem roda dentro de aplicações (Rails inclusive) que têm as próprias dependências; dependência de runtime pode conflitar com as delas.
 
 **Como aplicar**: só os `require` listados na §2 da especificação. Ferramentas ficam em `Gemfile`, grupo de desenvolvimento. `logger`, `bigdecimal` e `base64` não são stdlib no Ruby 4.0: não use em `lib/`.
 

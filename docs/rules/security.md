@@ -88,13 +88,13 @@
 
 **Como verificar**: `spec/pagbank_sdk/transport_spec.rb` confere `cause` nulo.
 
-### Não exponha detalhes do app consumidor
+### Não exponha detalhes de quem usa a gem
 
 **Por quê**: o repositório será público; a primeira versão da especificação trazia o namespace real de idempotência, o nome do repositório privado e caminhos locais.
 
 **Como aplicar**: vetores e exemplos com valores fictícios; nada de nomes de repositório privado, caminhos de máquina ou ids reais.
 
-**Como verificar**: antes do PR, `git grep -nE '/home/[a-z]|~/workspace' -- ':!docs/rules/security.md'` não acha nada; revisão procura nomes do consumidor.
+**Como verificar**: antes do PR, `git grep -nE '/home/[a-z]|~/workspace' -- ':!docs/rules/security.md'` não acha nada; revisão procura nomes de aplicações e empresas.
 
 ### Exija o tipo da chave ao verificar assinatura
 

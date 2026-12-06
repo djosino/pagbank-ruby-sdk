@@ -39,5 +39,5 @@ Cartões de teste: [testar-sua-integracao-pagamentos-recorrentes](https://develo
 
 ## Observado
 
-Comportamento confirmado por um app consumidor (sandbox e produção) e por consultas `GET`
-no sandbox (2026-12-05), resumido em [`PENDENCIAS-PAGBANK.md`](PENDENCIAS-PAGBANK.md).
+Comportamento observado em requisições ao sandbox e à produção (a data fica em cada item)
+e em consultas `GET` no sandbox (2026-12-05), resumido em [`PENDENCIAS-PAGBANK.md`](PENDENCIAS-PAGBANK.md).
