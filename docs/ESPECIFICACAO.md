@@ -316,13 +316,14 @@ connect.challenge(context: {})   # => Data(:access_token, :challenge) já decifr
 ```
 
 - Host: `https://sandbox.api.pagseguro.com` / `https://api.pagseguro.com`; `base_url`
-  sobrescreve. `[ASSUMPTION]` (P-11): as fontes não fecham.
-  [`connect-challenge`](https://developer.pagbank.com.br/docs/connect-challenge) diz que o
-  challenge é o segundo fator da API de Transferência;
+  sobrescreve. Os dois são fixos, por decisão do mantenedor (2026-12-05, issue #38). As
+  páginas divergem:
+  [`connect-challenge`](https://developer.pagbank.com.br/docs/connect-challenge) liga o
+  challenge à API de Transferência, que
   [`ambientes-disponiveis`](https://developer.pagbank.com.br/docs/ambientes-disponiveis)
-  põe Transferência em `secure.sandbox.api.pagseguro.com` / `secure.api.pagseguro.com`;
+  põe em hosts `secure.*`;
   [`obter-access-token`](https://developer.pagbank.com.br/reference/obter-access-token)
-  lista só `https://sandbox.api.pagseguro.com`.
+  documenta `/oauth2/token` sem `secure.`.
 - `POST /oauth2/token`, corpo `{ "grant_type": "challenge", "scope": "certificate.create" }`;
   `X_CLIENT_ID` / `X_CLIENT_SECRET` só quando informados (P-11).
 - `client_id` e `client_secret`, quando não são `nil`, precisam ser String não vazia, sem

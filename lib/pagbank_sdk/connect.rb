@@ -11,12 +11,9 @@ module PagBankSDK
   # are up to the application.
   # https://developer.pagbank.com.br/docs/connect-challenge
   class Connect
-    # [ASSUMPTION https://developer.pagbank.com.br/docs/ambientes-disponiveis] P-11:
-    # no source names the host of the challenge. That page puts the Transfer API,
-    # which the challenge protects, on secure.api.pagseguro.com, while
-    # https://developer.pagbank.com.br/reference/obter-access-token lists only
-    # https://sandbox.api.pagseguro.com for /oauth2/token.
-    # TODO: confirm the host in the sandbox and in production (docs/DEBITOS.md).
+    # Fixed hosts of both environments, by maintainer decision (P-11). Do not switch
+    # to secure.*: https://developer.pagbank.com.br/reference/obter-access-token
+    # documents /oauth2/token without it.
     HOSTS = {
       sandbox: 'https://sandbox.api.pagseguro.com',
       production: 'https://api.pagseguro.com',
