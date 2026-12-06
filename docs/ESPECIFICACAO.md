@@ -85,7 +85,7 @@ client = PagBankSDK::Client.new(
 | `PUT /customers/{id}/billing_info` | `customers.update_billing_info(id, items)` | sim | corpo é o **array** |
 | `GET /customers` | `customers.each` / `.all` | não | `offset` (número da página), `limit`; chave `customers`, `result_set.total` |
 | `GET /customers` com `q` | `customers.search(term, offset: nil, limit: nil)` | não | uma página, `SearchResult(items, total)`; `q` vai no header, como documentado, sem as marcas de acento (D-10); `offset` é o número da página |
-| `GET /customers` com `reference_id` | `customers.search_by_reference_id(reference_id, offset: nil, limit: nil)` | não | uma página, `SearchResult`; query, máx. 65; `total` conta todos os assinantes, não os encontrados (D-8) |
+| `GET /customers` com `reference_id` | `customers.search_by_reference_id(reference_id, offset: nil, limit: nil)` | não | uma página, `SearchResult`; query, máx. 65; `total` sempre `nil`: o `result_set.total` conta todos os assinantes, não os encontrados (D-8) |
 | `POST /subscriptions` | `subscriptions.create(payload)` | sim | `reference_id` (máx. 65), `plan.id`, `customer.id`, `payment_method[]` |
 | `GET /subscriptions` + `POST /subscriptions` | `subscriptions.create_or_find(payload)` | sim | lista as que o filtro `reference_id` devolve, todas as páginas (§7), e cria só se nenhuma tiver o `reference_id`; devolve `SubscriptionResult(subscription, created?)`; veja abaixo |
 | `GET /subscriptions` | `subscriptions.each` / `.all` | não | chave `subscriptions`; pagina como `customers` (observado) |
@@ -107,7 +107,8 @@ Regras comuns:
   controle (`reference_id`, o mesmo e até 65); `offset` é `nil` ou inteiro a partir de 0 e
   `limit`, `nil` ou inteiro positivo. Fora disso, `ArgumentError` antes da requisição, sem
   citar o termo. 2xx sem o array `customers`, ou com item sem `id`, é `InvalidResponse`;
-  `total` é `nil` quando `result_set.total` não vem como inteiro.
+  `total` é `nil` quando `result_set.total` não vem como inteiro, e sempre em
+  `search_by_reference_id` (D-8).
 - `customers.search` e `search_by_reference_id` devolvem uma página: **não prova ausência**. Antes de criar assinante, o
   consumidor varre `customers.all`. A gem não confere `tax_id`; quem compara é o consumidor.
 

@@ -152,7 +152,7 @@ result = client.customers.search(tax_id)
 # ou pelo seu identificador (até 65 caracteres)
 result = client.customers.search_by_reference_id(reference_id)
 result.items # só uma página
-result.total # result_set.total, ou nil
+result.total # search: result_set.total, ou nil; search_by_reference_id: sempre nil
 ```
 
 - `all` devolve a lista **inteira** ou levanta: `PagBankSDK::IncompleteListing` quando não
@@ -169,8 +169,9 @@ result.total # result_set.total, ou nil
   mudou: são quase o dobro de requisições. Isso reduz, mas não elimina, o risco de um
   registro alterado durante a leitura ficar de fora.
 - No sandbox, `q` combina com parte do nome, ignora caixa e aceita `offset`/`limit`; o
-  filtro por `reference_id` funciona. Com `reference_id`, `total` conta **todos** os
-  assinantes, não os encontrados: use `items`.
+  filtro por `reference_id` funciona, mas o `result_set.total` conta **todos** os
+  assinantes, não os encontrados (D-8). Por isso `search_by_reference_id` devolve `total`
+  sempre `nil`: conte `items`.
 - O sandbox não acha o assinante quando o termo leva acento (`José`), mas acha sem ele
   (`Jose`) (D-10). `search` remove as marcas de acento do termo antes de enviar; o termo
   digitado e o enviado são apagados do `on_request` e dos erros. Compare `tax_id` ou

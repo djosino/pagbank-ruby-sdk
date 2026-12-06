@@ -79,12 +79,13 @@ module PagBankSDK
       # One page of subscribers with the application's own identifier (not the
       # subscriber `id`), up to 65 characters. Same limits as `search`.
       # https://developer.pagbank.com.br/reference/listar-assinantes
-      # Observed in the sandbox (D-8): the filter works, but `result_set.total` counts
-      # every subscriber, not the matches.
+      # D-8, observed in the sandbox: the filter works, but `result_set.total` counts
+      # every subscriber, not the matches. A plausible wrong count is worse than none,
+      # so `total` is always nil here; count `items`.
       def search_by_reference_id(reference_id, offset: nil, limit: nil, context: {})
         check_reference_id(reference_id)
         check_page(offset, limit)
-        search_page('customers.search_by_reference_id', context,
+        search_page('customers.search_by_reference_id', context, total: false,
           query: { reference_id:, offset:, limit: })
       end
 
@@ -94,10 +95,11 @@ module PagBankSDK
         paginate('customers', Customer, service:, endpoint: '/customers', context:)
       end
 
-      def search_page(service, context, **request)
-        search_result(@client.request(
+      def search_page(service, context, total: true, **request)
+        result = search_result(@client.request(
           service:, method: 'GET', endpoint: '/customers', context:, **request,
         ))
+        total ? result : result.with(total: nil)
       end
 
       # The term is personal data: it is never put in the error. An empty one could

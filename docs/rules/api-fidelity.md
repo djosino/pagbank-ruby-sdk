@@ -46,6 +46,21 @@ ambiente não existe e o consumidor passa `base_url`. Nunca chame produção par
 
 **Como verificar**: `spec/pagbank_sdk/record_spec.rb`.
 
+### Devolva nil no campo de resposta que se sabe errado, não o repasse
+
+**Por quê**: com `reference_id`, o `result_set.total` de `GET /customers` conta todos os
+assinantes (D-8), e `search_by_reference_id` o entregava como quantidade de achados. Um
+número plausível e errado engana mais que `nil`, e só o comentário e o README avisavam.
+
+**Como aplicar**: divergência registrada em `docs/PENDENCIAS-PAGBANK.md` que torna um campo
+falso naquele endpoint ou filtro vira `nil` no valor devolvido, com comentário citando a
+divergência e entrada em "Alterado" do `CHANGELOG.md`. Não estenda o erro a outro filtro sem
+observação: confirme antes (como o `total` com `q`, P-23).
+
+**Como verificar**: `spec/pagbank_sdk/resources/customers_spec.rb` ("returns no total, as
+result_set.total ignores the filter"); no resto, revisão do PR confere cada divergência de
+campo em `PENDENCIAS-PAGBANK.md` contra o valor devolvido.
+
 ### Marque toda suposição como ASSUMPTION
 
 **Por quê**: ambiguidade resolvida em silêncio vira bug que ninguém sabe que escolheu.

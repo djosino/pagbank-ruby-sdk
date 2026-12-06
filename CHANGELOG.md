@@ -49,6 +49,10 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões em
 - `client.customers.search` remove as marcas de acento do termo antes de enviar: o sandbox
   não acha `José`, mas acha `Jose`. O termo digitado e o enviado são apagados do
   `on_request` e dos erros.
+- `client.customers.search_by_reference_id` devolve `total` sempre `nil`. Com
+  `reference_id`, o `result_set.total` do PagBank conta todos os assinantes, não os
+  encontrados (no sandbox, 10 com 1 item; D-8), e a gem o repassava como se fosse a
+  quantidade de achados. Conte `items`. `customers.search` continua devolvendo o total.
 
 ### Adicionado
 
@@ -56,8 +60,6 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões em
   com corpo array, estorno com `amount` e `POST /plans` com `id` na resposta. Divergências:
   a mesma chave de idempotência criou outro plano e outra assinatura (D-9) e termo com
   acento não acha nada na busca de assinantes (D-10).
-- `search_by_reference_id`: o `total` do resultado conta todos os assinantes, não os
-  encontrados (observado no sandbox); use `items`.
 - README completo: instalação, erros, idempotência, observabilidade, dados sensíveis,
   guarda da chave pública do webhook, assinatura inválida e o que não foi confirmado.
 - `PagBankSDK::Client`: token, `environment` ou `base_url` (só `https`), timeouts, `logger`
