@@ -12,7 +12,7 @@ lib/pagbank_sdk/
   filter.rb            instrumentation.rb
   idempotency_key.rb   card.rb          status.rb
   record.rb            records/         # objetos de leitura
-  pagination.rb        search_result.rb
+  pagination.rb        search_result.rb       subscription_result.rb
   resources/           # base, plans, customers, subscriptions, invoices, payments, public_keys
   webhook.rb           webhook/       # event, events, signature, public_key
   connect.rb

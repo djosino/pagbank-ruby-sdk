@@ -33,6 +33,7 @@ O que não der para validar por requisição segue a documentação oficial.
 | P-14 | Conta PF | não suportada | a doc diz que a API é só para PJ (401/403) |
 | P-15 | `Content-Type` em `PUT` sem corpo | a gem não define; no Ruby 3.3 o `net/http` acrescenta `application/x-www-form-urlencoded` | se `public_keys.create` (W8) é aceito assim; o cancelamento foi aceito no sandbox (2026-12-05) |
 | P-16 | Pagamento no `subscription.initial` | lê `resource.current_invoice.payments[].status` | o exemplo da página de webhooks não traz `current_invoice`; confirmar o caminho em um payload real |
+| P-21 | Assinatura recém-criada na listagem | `subscriptions.create_or_find` presume que uma assinatura cuja criação deu erro já aparece em `GET /subscriptions` com `reference_id` e `customer.id` | se e em quanto tempo ela aparece depois do `POST` (a página `listar-assinaturas` não diz); sem isso, uma retentativa logo após a falha ainda pode duplicar. Só validável com `POST` no sandbox, sob autorização |
 | P-20 | Campos de `GET /subscriptions/{id}` e de `GET /subscriptions` | lê `id`, `reference_id`, `status`, `customer.id`, `next_invoice_at`, `created_at`; chave `subscriptions` | `consultar-assinatura` e `listar-assinaturas` não têm schema de resposta nem paginação; nomes observados só no sandbox |
 
 ## Webhook na documentação (2026-12-05)

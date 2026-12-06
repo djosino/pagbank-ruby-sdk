@@ -99,6 +99,221 @@ RSpec.describe PagBankSDK::Resources::Subscriptions do
     end
   end
 
+  # D-9: the PagBank key does not deduplicate, so the only protection is to look first.
+  describe '#create_or_find' do
+    let(:payload) do
+      { reference_id: 'ref-1', plan: { id: 'PLAN_1' }, customer: { id: 'CUST_1' },
+        payment_method: [{ type: 'CREDIT_CARD', card: { security_code: '047' } }] }
+    end
+    let(:other) { 'SUBS_11111111-1111-1111-1111-111111111111' }
+
+    def create_or_find(data = payload, **)
+      client.subscriptions.create_or_find(data, idempotency_key: 'abc123', **)
+    end
+
+    def item(subscription_id, reference_id: 'ref-1', customer: 'CUST_1',
+      status: 'ACTIVE')
+      { id: subscription_id, reference_id:, status:, customer: { id: customer } }
+    end
+
+    def stub_listing(items, offset: 0, total: items.size)
+      stub_request(:get, base).with(query: { offset: offset.to_s, limit: '100' })
+                              .to_return(body: JSON.generate(
+                                subscriptions: items, result_set: { total: },
+                              ))
+    end
+
+    def stub_create(**)
+      stub_request(:post, base).to_return(status: 201, body: created, **)
+    end
+
+    context 'when no subscription carries the reference_id' do
+      it 'lists first and then posts once, with the key' do
+        stub_listing([item(other, reference_id: 'ref-2')])
+        stub = stub_create
+
+        result = create_or_find
+
+        expect(result).to be_created
+        expect(result.subscription).to have_attributes(id:, reference_id: 'ref-1')
+        expect(stub.with(headers: { 'idempotency-key' => 'abc123' }))
+          .to have_been_requested.once
+        expect(entries.map { |entry| [entry[:service], entry[:method]] })
+          .to eq([['subscriptions.reconcile', 'GET'], ['subscriptions.create', 'POST']])
+      end
+
+      it 'matches the reference_id exactly' do
+        stub_listing([item(other, reference_id: 'REF-1'),
+                      item("#{other}2", reference_id: 'ref-10')])
+        stub_create
+
+        expect(create_or_find).to be_created
+      end
+
+      it 'takes a payload with String keys' do
+        stub_listing([])
+        stub_create
+
+        expect(create_or_find(JSON.parse(JSON.generate(payload)))).to be_created
+      end
+    end
+
+    context 'when one subscription carries it, of the same customer' do
+      it 'returns it, whatever its status, and sends nothing' do
+        stub_listing([item(id, status: 'CANCELED')])
+
+        result = create_or_find
+
+        expect(result).not_to be_created
+        expect(result.subscription).to have_attributes(id:, status: 'CANCELED')
+        expect(a_request(:post, base)).not_to have_been_made
+      end
+
+      it 'finds it on a later page' do
+        ids = (1..100).map { |n| "SUBS_#{n}" }
+        stub_listing(ids.map { |sid| item(sid, reference_id: 'ref-x') }, total: 101)
+        stub_listing([item(id)], offset: 1, total: 101)
+
+        expect(create_or_find).not_to be_created
+        expect(a_request(:post, base)).not_to have_been_made
+      end
+    end
+
+    context 'when the match is not the one asked for' do
+      it 'raises for a subscription of another customer' do
+        stub_listing([item(id, customer: 'CUST_2')])
+
+        expect { create_or_find }.to raise_error(PagBankSDK::AmbiguousSubscription) { |e|
+          expect(e.ids).to eq([id])
+          expect(e.message).to eq(
+            'a subscription with this reference_id belongs to another customer',
+          )
+        }
+        expect(a_request(:post, base)).not_to have_been_made
+      end
+
+      it 'raises for a match without a customer' do
+        stub_listing([{ id:, reference_id: 'ref-1', status: 'ACTIVE' }])
+
+        expect { create_or_find }.to raise_error(PagBankSDK::AmbiguousSubscription)
+        expect(a_request(:post, base)).not_to have_been_made
+      end
+
+      it 'raises for more than one, with the ids and without the reference_id' do
+        stub_listing([item(id), item(other, status: 'CANCELED')])
+
+        expect { create_or_find }.to raise_error(PagBankSDK::AmbiguousSubscription) { |e|
+          expect(e.ids).to eq([id, other])
+          expect(e.message).to eq('2 subscriptions already carry this reference_id')
+          expect(e).to be_a(PagBankSDK::Error)
+        }
+        expect(a_request(:post, base)).not_to have_been_made
+      end
+    end
+
+    context 'when the listing cannot be trusted' do
+      it 'raises IncompleteListing and creates nothing' do
+        stub_listing([item('SUBS_1', reference_id: 'ref-2')], total: 2)
+        stub_listing([], offset: 1, total: 2)
+
+        expect { create_or_find }.to raise_error(PagBankSDK::IncompleteListing)
+        expect(a_request(:post, base)).not_to have_been_made
+      end
+
+      it 'raises the listing error and creates nothing' do
+        stub_request(:get, base).with(query: hash_including({})).to_return(status: 500)
+
+        expect { create_or_find }.to raise_error(PagBankSDK::ServerError)
+        expect(a_request(:post, base)).not_to have_been_made
+      end
+
+      it 'does not repeat a listing that timed out' do
+        stub = stub_request(:get, base).with(query: hash_including({})).to_timeout
+
+        expect { create_or_find }.to raise_error(PagBankSDK::NetworkError)
+        expect(stub).to have_been_requested.once
+        expect(a_request(:post, base)).not_to have_been_made
+      end
+    end
+
+    context 'when the creation fails' do
+      before { stub_listing([]) }
+
+      it 'raises NetworkError after a single post' do
+        stub = stub_request(:post, base).to_timeout
+
+        expect { create_or_find }.to raise_error(PagBankSDK::NetworkError)
+        expect(stub).to have_been_requested.once
+      end
+
+      it 'raises ServerError after a single post' do
+        stub = stub_request(:post, base).to_return(status: 503)
+
+        expect { create_or_find }.to raise_error(PagBankSDK::ServerError)
+        expect(stub).to have_been_requested.once
+      end
+
+      it 'raises InvalidResponse after a single post' do
+        stub = stub_request(:post, base).to_return(status: 200, body: '{}')
+
+        expect { create_or_find }.to raise_error(PagBankSDK::InvalidResponse)
+        expect(stub).to have_been_requested.once
+      end
+    end
+
+    context 'when the input is wrong' do
+      [nil, '', ' ', 65, 'a' * 66].each do |reference_id|
+        it "refuses the reference_id #{reference_id.inspect[0, 12]} before any request" do
+          expect { create_or_find(payload.merge(reference_id:)) }
+            .to raise_error(PagBankSDK::InvalidInput, /reference_id/)
+          expect_no_request
+        end
+      end
+
+      it 'takes a reference_id of 65 characters' do
+        stub_listing([])
+        stub_create
+
+        expect(create_or_find(payload.merge(reference_id: 'a' * 65))).to be_created
+      end
+
+      [nil, {}, { id: '' }, { id: 7 }, 'CUST_1'].each do |customer|
+        it "refuses the customer #{customer.inspect} before any request" do
+          expect { create_or_find(payload.merge(customer:)) }
+            .to raise_error(PagBankSDK::InvalidInput, /customer\.id/)
+          expect_no_request
+        end
+      end
+
+      [47, '12345'].each do |code|
+        it "refuses the security_code #{code.inspect} before any request" do
+          card = { card: { security_code: code } }
+
+          expect { create_or_find(payload.merge(payment_method: [card])) }
+            .to raise_error(PagBankSDK::InvalidInput, /security_code/)
+          expect_no_request
+        end
+      end
+
+      it 'requires an idempotency key before any request' do
+        expect { client.subscriptions.create_or_find(payload) }
+          .to raise_error(ArgumentError)
+        expect_no_request
+      end
+
+      it 'refuses a payload that is not a Hash before any request' do
+        expect { create_or_find([]) }.to raise_error(ArgumentError)
+        expect_no_request
+      end
+
+      it 'refuses a payload that cannot be encoded before any request' do
+        expect { create_or_find(payload.merge(note: "\xFF".b)) }
+          .to raise_error(PagBankSDK::InvalidInput, 'payload cannot be encoded as JSON')
+        expect_no_request
+      end
+    end
+  end
+
   describe '#find' do
     it 'gets the subscription by its encoded id' do
       stub = stub_request(:get, "#{base}/a%2Fb")

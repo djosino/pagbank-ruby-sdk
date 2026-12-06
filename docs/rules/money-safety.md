@@ -12,9 +12,17 @@
 
 **Por quê**: no sandbox, a mesma chave e o mesmo corpo criaram dois planos e duas assinaturas, ambas com o mesmo `reference_id` (D-9). A premissa de que a chave basta vinha só da documentação.
 
-**Como aplicar**: a gem deriva a chave igual, mas o consumidor reconcilia antes de repetir uma escrita (README, "Idempotência"). Não escreva que a chave "evita" duplicidade; o que protege assinante, estorno e cancelamento é a regra de negócio do PagBank.
+**Como aplicar**: a gem deriva a chave igual, mas o consumidor reconcilia antes de repetir uma escrita (README, "Idempotência"). Não escreva que a chave "evita" duplicidade; o que protege assinante, estorno e cancelamento é a regra de negócio do PagBank. Para assinatura, o caminho é `subscriptions.create_or_find` (regra abaixo).
 
-**Como verificar**: revisão do PR confere `docs/PENDENCIAS-PAGBANK.md` (D-9); sem spec, a prova depende do sandbox.
+**Como verificar**: revisão do PR confere `docs/PENDENCIAS-PAGBANK.md` (D-9); a prova no sandbox é registrada lá.
+
+### Repita a criação de assinatura só por `create_or_find`
+
+**Por quê**: a mesma chave e o mesmo corpo criaram duas assinaturas no sandbox (D-9), e o `reference_id` não é único. Repetir `create` depois de `NetworkError`, `ServerError` ou `InvalidResponse` pode cobrar duas vezes (issue #51).
+
+**Como aplicar**: reconcilie pela listagem **completa** (`subscriptions.all`), nunca por uma página de busca nem pela chave. `create_or_find` só cria com zero achadas, devolve a única do mesmo `customer.id` e levanta `AmbiguousSubscription` nos outros casos, sem `POST`. Lista parcial é `IncompleteListing` (nunca prova de ausência) e nenhuma requisição é repetida pela gem. Chamadas simultâneas com o mesmo `reference_id` e o atraso da listagem (P-21) são risco que continua com o consumidor; não prometa o contrário na documentação.
+
+**Como verificar**: `spec/pagbank_sdk/resources/subscriptions_spec.rb`, grupo `#create_or_find`: um exemplo por proteção.
 
 ### Nunca repita requisição automaticamente
 

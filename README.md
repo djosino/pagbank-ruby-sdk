@@ -90,6 +90,7 @@ Todos descendem de `PagBankSDK::Error`, com `status`, `body` (filtrado), `errors
 | `InvalidResponse` | 2xx ilegível ou sem o campo esperado |
 | `InvalidInput` | valor recusado pela gem antes da requisição |
 | `IncompleteListing` | não dá para garantir que a lista está completa |
+| `AmbiguousSubscription` (`ids`) | `create_or_find` achou mais de uma assinatura com o `reference_id`, ou a única é de outro assinante |
 
 Argumento de programação errado (id vazio, payload de outro tipo, chave ausente) levanta
 `ArgumentError`.
@@ -196,16 +197,49 @@ client.subscriptions.cancel(subscription.id, idempotency: ['cancel', subscriptio
 
 - **O cancelamento é irreversível**: a assinatura não pode ser reativada.
 - Qualquer 2xx no cancelamento e no estorno é sucesso; o objeto retornado pode vir vazio.
-- Depois de `NetworkError` ou `ServerError` ao criar uma assinatura, **reconcilie pelo
-  `reference_id` antes de tentar de novo**:
-  `client.subscriptions.all.select { |s| s.reference_id == reference_id }`. Use um
-  `reference_id` único e sem dado pessoal; o PagBank não impede dois iguais (no sandbox, a
-  mesma chave de idempotência também criou duas assinaturas). Se a conferência achar uma,
-  não crie outra. O mesmo vale para `InvalidResponse`.
+- Depois de `NetworkError`, `ServerError` ou `InvalidResponse` ao criar uma assinatura,
+  **não repita `create`**: use `create_or_find`, que lista todas as assinaturas e só cria
+  se nenhuma tiver o `reference_id` (veja abaixo). O PagBank não impede dois
+  `reference_id` iguais e, no sandbox, a mesma chave de idempotência também criou duas
+  assinaturas (D-9).
 - A documentação dá validade de 48 h às chaves de cancelamento e estorno: depois disso,
   não conte com elas para evitar repetição.
 - `security_code`, quando informado, precisa ser String de 3 ou 4 dígitos.
 - Escolher o pagamento a estornar e guardar o histórico é da aplicação.
+
+### Repetir a criação de uma assinatura
+
+```ruby
+payload = { reference_id:, plan: { id: plan.id }, customer: { id: customer.id },
+            payment_method: [{ type: 'CREDIT_CARD', card: { security_code: cvv } }] }
+
+begin
+  subscription = client.subscriptions.create(payload, idempotency: [reference_id])
+rescue PagBankSDK::NetworkError, PagBankSDK::ServerError, PagBankSDK::InvalidResponse
+  # o resultado é desconhecido: ela pode ter sido criada
+  result = client.subscriptions.create_or_find(payload, idempotency: [reference_id])
+  subscription = result.subscription
+  result.created? # false: já existia e nada foi enviado
+end
+```
+
+- `create_or_find` exige `reference_id` e `customer.id` no payload. Lista **todas** as
+  assinaturas e compara o `reference_id` por igualdade exata, com qualquer status: uma
+  `CANCELED` com o mesmo `reference_id` também conta, então use um `reference_id` novo
+  para uma nova assinatura do mesmo assinante, ou `create`.
+- Nenhuma achada: cria, com a mesma chave. Uma, do mesmo `customer.id`: devolve a
+  existente com `created?` falso, sem `POST`. Uma de outro assinante, ou mais de uma:
+  `PagBankSDK::AmbiguousSubscription` (`error.ids`), sem `POST`; quem decide é você.
+- Listagem que não dá para completar levanta `IncompleteListing` e nada é criado. A gem
+  não repete requisição: se a própria `create_or_find` falhar, o resultado volta a ser
+  desconhecido e você a chama de novo.
+- **Não protege chamadas simultâneas** com o mesmo `reference_id`: as duas listagens veem
+  zero e as duas criam. Serialize por `reference_id` (lock, fila ou índice único no seu
+  banco).
+- Custa uma listagem completa por chamada (até 500 páginas): use no caminho de retentativa.
+- Não confirmado: se uma assinatura cuja criação deu erro já aparece na listagem, e em
+  quanto tempo (P-21). Se a conferência ainda não a vê, o mesmo risco de duplicar vale.
+- Use `reference_id` único e sem dado pessoal: ele não é mascarado.
 
 ## Webhook
 
