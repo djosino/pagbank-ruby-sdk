@@ -130,6 +130,22 @@ regras das assinaturas (trecho, caixa, 400 com espaço), e devolve também `INAC
 na consulta seguinte. Plano sem `reference_id` não tem o que reconciliar (o `name` também
 repete). A gem não oferece proteção para planos (`ESPECIFICACAO.md` §5).
 
+Duração das chamadas (2026-12-06, sandbox, issue #52; `read_timeout` de 60 s para medir,
+dados sintéticos, as três assinaturas de teste estornadas e canceladas):
+
+| Chamada | Duração |
+|---|---|
+| `GET /customers`, `GET /subscriptions` (leitura, 6 medidas) | 2,8 a 3,7 s |
+| `POST /subscriptions` (3 medidas) | 4,2 a 5,9 s (na sessão anterior, cerca de 10 s) |
+| `POST /payments/{id}/refunds` (3 medidas) | 3,6 a 3,8 s |
+| `PUT /subscriptions/{id}/cancel` (3 medidas) | 3,0 a 3,2 s |
+
+Com `read_timeout` de 1 s uma leitura levantou `NetworkError` com `timeout?` verdadeiro e
+mensagem `network error (Net::ReadTimeout)`. O `POST /customers` com cartão (o que passou de
+10 s) não foi repetido: o cartão cifrado vem do navegador. A latência varia mais de uma
+sessão para outra (4 a 10 s na criação de assinatura) do que dentro dela, então o padrão da
+gem passou a 30 s. Produção não testada.
+
 Segue aberto, com o motivo:
 
 | Pendências | O que falta para validar |

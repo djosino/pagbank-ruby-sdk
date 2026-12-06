@@ -45,7 +45,7 @@ client = PagBankSDK::Client.new(
   token: ENV.fetch('PAGBANK_TOKEN'),
   environment: :sandbox, # em produção, informe base_url no lugar
   idempotency_namespace: ENV.fetch('PAGBANK_NAMESPACE'), # UUID seu; para `idempotency:`
-  open_timeout: 5, read_timeout: 10, write_timeout: 10,
+  open_timeout: 5, read_timeout: 30, write_timeout: 10,
   logger: Logger.new($stdout), # só recebe avisos de falha do on_request
   on_request: ->(entry) { }, # veja Observabilidade
 )
@@ -98,8 +98,9 @@ Argumento de programação errado (id vazio, payload de outro tipo, chave ausent
 Depois de `NetworkError` ou `ServerError` numa escrita, o resultado é **desconhecido**:
 a operação pode ter sido efetivada. O mesmo vale para `InvalidResponse` numa criação. A
 gem não repete requisições; reconcilie antes de tentar de novo. No sandbox, uma criação de
-assinante com cartão terminou em `NetworkError` com o `read_timeout` padrão de 10 s e o
-assinante **foi criado**; considere um `read_timeout` maior nas escritas.
+assinante com cartão terminou em `NetworkError` com `read_timeout` de 10 s e o assinante
+**foi criado**. Por isso o `read_timeout` padrão do `Client` é 30 s; quem o reduz aceita
+mais desfechos desconhecidos.
 
 ## Planos, assinantes e chave pública
 

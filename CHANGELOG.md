@@ -29,6 +29,11 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões em
 
 ### Alterado
 
+- `Client`: o `read_timeout` padrão passa de 10 s para 30 s. No sandbox, uma criação de
+  assinante com cartão terminou em `NetworkError` (`Net::ReadTimeout`) com 10 s e o
+  assinante **foi criado**; as escritas levaram de 3 a 10 s. O desfecho depois de
+  `NetworkError` em escrita continua desconhecido: reconcilie antes de repetir. Quem fixa
+  `read_timeout:` não muda. `Connect` e `Webhook.fetch_public_key` seguem com 10 s.
 - `client.subscriptions.create_or_find` passa a pedir `GET /subscriptions?reference_id=` em
   vez de listar todas as assinaturas: normalmente uma requisição em vez de uma por página
   de 100. A comparação continua exata e feita na gem, porque o filtro do PagBank casa por

@@ -40,7 +40,7 @@ client = PagBankSDK::Client.new(
   environment: nil,              # :sandbox ou :production; sem padrão
   base_url: nil,                 # alternativa a environment
   idempotency_namespace: nil,    # UUID do consumidor
-  open_timeout: 5, read_timeout: 10, write_timeout: 10,
+  open_timeout: 5, read_timeout: 30, write_timeout: 10,
   logger: nil,                   # qualquer objeto com #warn
   on_request: nil,               # ->(entry) { }
 )
@@ -62,7 +62,10 @@ client = PagBankSDK::Client.new(
   `Content-Type: application/json` quando há corpo.
 - TLS com verificação de certificado ligada, sem opção para desligar.
 - `max_retries = 0` e sem retry próprio; não seguir redirect.
-- Timeout e erro de conexão viram `NetworkError`.
+- Timeout e erro de conexão viram `NetworkError` (`Net::ReadTimeout` vira `timeout?`
+  verdadeiro). O `read_timeout` padrão do `Client` é 30 s: no sandbox uma escrita levou de
+  3 a 10 s e um timeout curto transforma sucesso em desfecho desconhecido. `Connect` e a
+  chave do webhook seguem com 10 s.
 - Todo 2xx é sucesso (`criar-assinatura` documenta 200; não exigir 201).
 - `InvalidResponse` por corpo ilegível ou sem o campo esperado vale **só** para criações
   (`plans`, `customers`, `subscriptions`: exigem `id`; `public_keys.create`: exige
