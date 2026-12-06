@@ -1,7 +1,8 @@
 # Referências
 
 Consultadas em 2026-12-05; `ambientes-disponiveis` e `criptografia-e-chave-publica`
-relidas em 2026-12-06 (P-1). Índice completo: <https://developer.pagbank.com.br/llms.txt>.
+relidas em 2026-12-06 (P-1). `criar-plano`, `listar-planos`, `inativar-plano` e
+`alterar-plano` lidas em 2026-12-06 (issue #61). Índice completo: <https://developer.pagbank.com.br/llms.txt>.
 
 ## Guias
 
@@ -20,6 +21,9 @@ relidas em 2026-12-06 (P-1). Índice completo: <https://developer.pagbank.com.br
 | Criar chave pública | [criar-chave-publica-pagamento-recorrente](https://developer.pagbank.com.br/reference/criar-chave-publica-pagamento-recorrente) |
 | Consultar chave pública | [consultar-chave-publica-pagamento-recorrente](https://developer.pagbank.com.br/reference/consultar-chave-publica-pagamento-recorrente) |
 | Criar plano | [criar-plano](https://developer.pagbank.com.br/reference/criar-plano) |
+| Listar planos | [listar-planos](https://developer.pagbank.com.br/reference/listar-planos) |
+| Alterar plano | [alterar-plano](https://developer.pagbank.com.br/reference/alterar-plano) |
+| Inativar plano | [inativar-plano](https://developer.pagbank.com.br/reference/inativar-plano) |
 | Objeto plano | [objeto-plano](https://developer.pagbank.com.br/reference/objeto-plano) |
 | Criar assinante | [criar-assinante](https://developer.pagbank.com.br/reference/criar-assinante) |
 | Listar assinantes | [listar-assinantes](https://developer.pagbank.com.br/reference/listar-assinantes) |
