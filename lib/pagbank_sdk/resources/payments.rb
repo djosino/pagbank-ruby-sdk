@@ -11,9 +11,8 @@ module PagBankSDK
       # whole amount in cents. Any 2xx is a success, so the Refund may come back
       # empty. After a NetworkError or a ServerError the outcome is unknown.
       # https://developer.pagbank.com.br/reference/criar-estorno-de-pagamento
-      # [ASSUMPTION https://developer.pagbank.com.br/reference/criar-estorno-de-pagamento]
-      # P-12: `amount` is sent, though the page also says it may be omitted.
-      # TODO: validate in the sandbox before 0.1.0 (docs/DEBITOS.md).
+      # `amount` is sent, though the page says it may be omitted: the sandbox accepted
+      # it (201, status SUCCESS).
       def refund(id, payload, idempotency: nil, idempotency_key: nil, context: {})
         check_payload(payload, Hash)
         key = resolve_key(idempotency, idempotency_key)

@@ -8,9 +8,8 @@ module PagBankSDK
     # Whether to create or reuse a plan is up to the application.
     # https://developer.pagbank.com.br/reference/criar-plano
     class Plans < Base
-      # [ASSUMPTION https://developer.pagbank.com.br/reference/criar-plano] P-17: the
-      # page documents the 200 as `{}`; the plan object with `id` is expected.
-      # TODO: validate in the sandbox before 0.1.0 (docs/DEBITOS.md).
+      # The page documents the 200 as `{}`; the sandbox answers 201 with the plan and
+      # its `id`. It did not deduplicate a repeated `idempotency-key` (D-9).
       def create(payload, idempotency: nil, idempotency_key: nil, context: {})
         check_payload(payload, Hash)
         key = resolve_key(idempotency, idempotency_key, required: false)

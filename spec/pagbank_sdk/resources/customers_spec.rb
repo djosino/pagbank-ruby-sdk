@@ -310,6 +310,58 @@ RSpec.describe PagBankSDK::Resources::Customers do
       expect(entries.inspect).not_to include('12345678909')
     end
 
+    # The sandbox finds "José" only when the term is sent as "Jose" (D-10).
+    {
+      'José' => 'Jose', 'João Teste' => 'Joao Teste', 'Ação' => 'Acao',
+      "Jose\u0301" => 'Jose', 'Ça va' => 'Ca va', '12345678909' => '12345678909',
+      'a+b@example.com' => 'a+b@example.com', 'Łódź' => 'Łodz'
+    }.each do |term, sent|
+      it "sends #{term.inspect} as #{sent.inspect}" do
+        stub = stub_request(:get, url).with(headers: { 'q' => sent })
+                                      .to_return(body: found)
+
+        client.customers.search(term)
+
+        expect(stub).to have_been_requested.once
+      end
+    end
+
+    it 'keeps the marks of other scripts' do
+      term = "\u0915\u093F"
+      stub = stub_request(:get, url).with(headers: { 'q' => term })
+                                    .to_return(body: found)
+
+      client.customers.search(term)
+
+      expect(stub).to have_been_requested.once
+    end
+
+    it 'refuses a term that is only accent marks, before any request' do
+      expect { client.customers.search("\u0301") }.to raise_error(
+        ArgumentError, 'term must be a non-blank, single-line UTF-8 String'
+      )
+      expect(a_request(:any, //)).not_to have_been_made
+    end
+
+    it 'erases the form that was sent, as the API echoes it' do
+      stub_request(:get, url).to_return(status: 400, body: echo('Jose'))
+
+      error = capture_error { client.customers.search('José') }
+
+      expect(error.message).to include("busca '[FILTERED]' recusada")
+      expect(entries.last[:response_body].values_at('searched', 'upper'))
+        .to eq(['[FILTERED]', '[FILTERED]'])
+    end
+
+    it 'erases the form that was typed, if the API echoes that one' do
+      stub_request(:get, url).to_return(status: 400, body: echo('José'))
+
+      capture_error { client.customers.search('José') }
+
+      expect(entries.last[:response_body].values_at('searched', 'upper'))
+        .to eq(['[FILTERED]', '[FILTERED]'])
+    end
+
     it 'offers no way to send q in the query string, which is not documented' do
       expect { client.customers.search('Fulano', via: :query) }
         .to raise_error(ArgumentError)

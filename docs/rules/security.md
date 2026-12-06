@@ -76,13 +76,13 @@
 
 **Por quê**: revisão do W4: o HTTP apara os espaços do header, e o termo `"Ana "` voltava como `Ana`, legível; um CPF formatado podia voltar só com dígitos.
 
-**Como aplicar**: `Filter#term_forms`: como veio, sem espaços nas bordas e, para CPF e CNPJ, com e sem pontuação. O stub de eco imita o servidor, não a String enviada.
+**Como aplicar**: `Filter#term_forms`: como veio, sem espaços nas bordas e, para CPF e CNPJ, com e sem pontuação. O stub de eco imita o servidor, não a String enviada. Se a gem muda o termo antes de enviar (`search` tira os acentos, D-10), o termo digitado vai em `terms:` do `Transport`, e as duas formas são apagadas.
 
 **Como verificar**: `spec/pagbank_sdk/resources/customers_spec.rb`, grupo `#search`.
 
 ### Não encadeie exceção que cita dado
 
-**Por quê**: a causa automática do Ruby leva URL com query (rede) ou o valor recusado (`JSON.generate`) para o coletor de erros do consumidor.
+**Por quê**: a causa automática do Ruby leva URL com query (rede) ou o valor recusado (`JSON.generate`) para o coletor de erros do consumidor. A revisão do W8 achou o mesmo na releitura do corpo: um `to_json` próprio e quebrado fazia o `JSON::ParserError` citar o payload.
 
 **Como aplicar**: ao converter exceção em erro da gem, use `cause: nil` e monte a mensagem sem a mensagem original; no `logger.warn`, só o nome da classe.
 

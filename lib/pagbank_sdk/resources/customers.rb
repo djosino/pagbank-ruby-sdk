@@ -9,12 +9,9 @@ module PagBankSDK
   module Resources
     # Payloads go as given, with the API names, or not at all: a `security_code` that
     # is not a String of 3 or 4 digits is refused, never converted. The documentation
-    # types it as integer, which would drop leading zeros (P-2).
-    # TODO: validate the String in the sandbox before 0.1.0 (docs/DEBITOS.md).
-    # [ASSUMPTION https://developer.pagbank.com.br/reference/criar-assinante] P-19:
-    # `security_code` goes along with `encrypted`, though the page also says that no
-    # other parameter should be sent with it.
-    # TODO: validate the pair in the sandbox before 0.1.0 (docs/DEBITOS.md).
+    # types it as integer, which would drop leading zeros. The sandbox accepted the
+    # String, together with `encrypted`, though the page says that no other parameter
+    # should go with it (2026-12-06).
     class Customers < Base
       REFERENCE_ID_LENGTH = 65
       TERM_ENCODINGS = [Encoding::UTF_8, Encoding::US_ASCII].freeze
@@ -33,9 +30,8 @@ module PagBankSDK
       end
 
       # Replaces the card. Any 2xx is a success, so the Customer may come back empty.
-      # [ASSUMPTION https://developer.pagbank.com.br/reference/alterar-dados-de-pagamento-do-assinante]
-      # P-7: the body is the array itself; the schema shows it under `RAW_BODY`.
-      # TODO: validate in the sandbox before 0.1.0 (docs/DEBITOS.md).
+      # https://developer.pagbank.com.br/reference/alterar-dados-de-pagamento-do-assinante
+      # The body is the array itself, as the sandbox accepted (200 with the customer).
       def update_billing_info(id, items, idempotency: nil, idempotency_key: nil,
         context: {})
         check_payload(items, Array)
@@ -66,22 +62,25 @@ module PagBankSDK
       # absence: scan `all` before creating one. The gem does not compare `tax_id`.
       # `q` goes as a header, as documented:
       # https://developer.pagbank.com.br/reference/listar-assinantes
-      # [ASSUMPTION https://developer.pagbank.com.br/reference/listar-assinantes]
-      # P-18: non-ASCII header and `q` with `offset`/`limit`.
-      # TODO: validate in the sandbox before 0.1.0 (docs/DEBITOS.md).
+      # Observed in the sandbox: `q` matches part of a name, ignores case and combines
+      # with `offset`/`limit`.
+      # D-10: a term with an accent finds nothing, though the unaccented one finds the
+      # accented name, so the accents are removed before sending. Both forms are erased
+      # from the hook and the errors.
       def search(term, offset: nil, limit: nil, context: {})
         check_term(term)
         check_page(offset, limit)
+        sent = without_accents(term)
+        check_term(sent)
         search_page('customers.search', context,
-          query: { offset:, limit: }, headers: { q: term })
+          query: { offset:, limit: }, headers: { q: sent }, terms: [term])
       end
 
       # One page of subscribers with the application's own identifier (not the
       # subscriber `id`), up to 65 characters. Same limits as `search`.
       # https://developer.pagbank.com.br/reference/listar-assinantes
-      # [ASSUMPTION https://developer.pagbank.com.br/reference/listar-assinantes]
-      # P-6: not tried; if ignored, other subscribers come back.
-      # TODO: validate in the sandbox before 0.1.0 (docs/DEBITOS.md).
+      # Observed in the sandbox (D-8): the filter works, but `result_set.total` counts
+      # every subscriber, not the matches.
       def search_by_reference_id(reference_id, offset: nil, limit: nil, context: {})
         check_reference_id(reference_id)
         check_page(offset, limit)
@@ -114,6 +113,11 @@ module PagBankSDK
 
         raise ArgumentError,
           'reference_id must be a non-blank, single-line String of up to 65 characters'
+      end
+
+      # Only the Latin combining marks (U+0300 to U+036F): other scripts keep theirs.
+      def without_accents(term)
+        term.unicode_normalize(:nfd).gsub(/[\u0300-\u036F]/, '').unicode_normalize(:nfc)
       end
 
       def searchable?(term)

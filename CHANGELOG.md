@@ -15,9 +15,25 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões em
   registra o `error_message` em vez de sucesso.
 - `Webhook.fetch_public_key`: `public_key` que não seja String levanta `InvalidResponse`.
 - `Webhook.valid_signature?`: chave EC privada como `public_key` devolve `false`.
+- Payload que gera JSON inválido (`to_json` próprio) levanta `InvalidInput` sem citar o
+  conteúdo, em vez de `JSON::ParserError` com trecho do corpo.
+
+### Alterado
+
+- `client.customers.search` remove as marcas de acento do termo antes de enviar: o sandbox
+  não acha `José`, mas acha `Jose`. O termo digitado e o enviado são apagados do
+  `on_request` e dos erros.
 
 ### Adicionado
 
+- Validado no sandbox: `security_code` String (também junto de `encrypted`), troca de cartão
+  com corpo array, estorno com `amount` e `POST /plans` com `id` na resposta. Divergências:
+  a mesma chave de idempotência criou outro plano e outra assinatura (D-9) e termo com
+  acento não acha nada na busca de assinantes (D-10).
+- `search_by_reference_id`: o `total` do resultado conta todos os assinantes, não os
+  encontrados (observado no sandbox); use `items`.
+- README completo: instalação, erros, idempotência, observabilidade, dados sensíveis,
+  guarda da chave pública do webhook, assinatura inválida e o que não foi confirmado.
 - `PagBankSDK::Client`: token, `environment` ou `base_url` (só `https`), timeouts, `logger`
   e `on_request`; sem retry e sem seguir redirect.
 - Erros tipados sob `PagBankSDK::Error`, com `status`, `body`, `errors` e `fields`.
