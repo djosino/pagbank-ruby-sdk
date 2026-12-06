@@ -155,7 +155,7 @@ client.subscriptions.cancel(subscription.id, idempotency: ['cancel', subscriptio
   não conte com elas para evitar repetição.
 - `security_code`, quando informado, precisa ser String de 3 ou 4 dígitos.
 - Escolher o pagamento a estornar e guardar o histórico é da aplicação.
-- Ainda não confirmados: P-2, P-5, P-12, P-15 (cancelamento sem corpo) e P-20 em
+- Ainda não confirmados: P-2, P-5, P-12 e P-20 em
   [pendências](docs/PENDENCIAS-PAGBANK.md).
 
 ## Webhook

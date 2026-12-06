@@ -33,7 +33,7 @@ O que não der para validar por requisição segue a documentação oficial.
 | P-12 | Estorno | envia `amount` com o valor total | a doc diz que `amount` pode ser omitido, o schema exige `value`; 200 ou 201 |
 | P-13 | Eventos de cobrança recorrente | `subscription.activated` / `.recurrence` | forma do payload quando a cobrança é negada |
 | P-14 | Conta PF | não suportada | a doc diz que a API é só para PJ (401/403) |
-| P-15 | `Content-Type` em `PUT` sem corpo | a gem não define; no Ruby 3.3 o `net/http` acrescenta `application/x-www-form-urlencoded` | se `public_keys.create` (W8) e o cancelamento (W5) são aceitos assim |
+| P-15 | `Content-Type` em `PUT` sem corpo | a gem não define; no Ruby 3.3 o `net/http` acrescenta `application/x-www-form-urlencoded` | se `public_keys.create` (W8) é aceito assim; o cancelamento foi aceito no sandbox (2026-12-05) |
 | P-16 | Pagamento no `subscription.initial` | lê `resource.current_invoice.payments[].status` | o exemplo da página de webhooks não traz `current_invoice`; confirmar o caminho em um payload real |
 | P-17 | Resposta de `POST /plans` | exige `id`, como no `objeto-plano`; sem ele, `InvalidResponse` | a página `criar-plano` documenta o 200 como `{}`; confirmar o corpo real e o status |
 | P-18 | Detalhes de `GET /customers` com `q` | envia o termo como veio, inclusive com acento no header; `offset`/`limit` só quando informados | a página `listar-assinantes` não diz a codificação do header, se `q` combina com `offset`/`limit`, nem como compara (parcial, caixa, formatação do documento) |
@@ -49,3 +49,9 @@ Somente leitura, em `sandbox.api.assinaturas.pagseguro.com`. Produção não tes
 - Fatura: `amount`, `created_at`, `customer`, `id`, `items`, `links`, `occurrence`, `plan`, `status`, `subscription`, `updated_at`.
 - `GET /subscriptions/{id}`: `amount`, `billing_cycle`, `created_at`, `customer`, `id`, `links`, `next_invoice_at`, `payment_method`, `plan`, `pro_rata`, `reference_id`, `split_enabled`, `status`, `updated_at`.
 - Assinatura inexistente: 404, `subscription_not_found`, `parameter_name` `subscription_id`.
+
+## Escrita observada no sandbox em 2026-12-05
+
+Um cancelamento autorizado pelo mantenedor, com assinatura descartável. Produção não testada.
+
+- `PUT /subscriptions/{id}/cancel` sem corpo, em Ruby 3.3.7: 204 sem corpo (P-15).

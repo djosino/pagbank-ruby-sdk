@@ -58,9 +58,7 @@ module PagBankSDK
       # Irreversible: a canceled subscription cannot be reactivated. Any 2xx is a
       # success, so the Subscription may come back empty.
       # https://developer.pagbank.com.br/reference/cancelar-assinatura
-      # [ASSUMPTION https://developer.pagbank.com.br/reference/cancelar-assinatura]
-      # P-15: a PUT without body is accepted.
-      # TODO: validate in the sandbox before 0.1.0 (docs/DEBITOS.md).
+      # The PUT without body was accepted in the sandbox, with a 204 (P-15).
       def cancel(id, idempotency: nil, idempotency_key: nil, context: {})
         key = resolve_key(idempotency, idempotency_key,
           maximum_length: CANCEL_KEY_LENGTH)
