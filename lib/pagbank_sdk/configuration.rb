@@ -6,10 +6,13 @@ require 'pagbank_sdk/idempotency_key'
 module PagBankSDK
   # Validated, immutable settings of one client: one per environment and account.
   class Configuration
-    # https://developer.pagbank.com.br/docs/ambientes-disponiveis
-    # The production host is not confirmed yet (P-1), so it needs `base_url`.
+    # Production comes from
+    # https://developer.pagbank.com.br/docs/criptografia-e-chave-publica, by maintainer
+    # decision (P-1): ambientes-disponiveis does not list the subscriptions API, so do
+    # not "fix" it to api.pagseguro.com. Not yet seen in a real request.
     SUBSCRIPTION_HOSTS = {
       sandbox: 'https://sandbox.api.assinaturas.pagseguro.com',
+      production: 'https://api.assinaturas.pagseguro.com',
     }.freeze
 
     # `base_url` wins over `environment`; there is no default, so nobody reaches the

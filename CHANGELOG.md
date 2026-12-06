@@ -5,6 +5,13 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões em
 
 ## [Unreleased]
 
+### Adicionado
+
+- `Client`: `environment: :production` usa `https://api.assinaturas.pagseguro.com`, host
+  que a página `criptografia-e-chave-publica` indica para produção (P-1). Antes, produção
+  exigia `base_url`, que continua sobrescrevendo o ambiente. Host ainda não observado em
+  requisição real.
+
 ### Corrigido
 
 - `client.subscriptions.create_or_find`: repetir `subscriptions.create` depois de falha

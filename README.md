@@ -43,7 +43,7 @@ require 'pagbank_sdk'
 
 client = PagBankSDK::Client.new(
   token: ENV.fetch('PAGBANK_TOKEN'),
-  environment: :sandbox, # em produção, informe base_url no lugar
+  environment: :sandbox, # ou :production
   idempotency_namespace: ENV.fetch('PAGBANK_NAMESPACE'), # UUID seu; para `idempotency:`
   open_timeout: 5, read_timeout: 30, write_timeout: 10,
   logger: Logger.new($stdout), # só recebe avisos de falha do on_request
@@ -51,8 +51,11 @@ client = PagBankSDK::Client.new(
 )
 ```
 
-Não há ambiente padrão. A URL de produção de Assinaturas não está confirmada, por isso
-`environment: :production` não existe no `Client`: informe `base_url` (só `https`).
+Não há ambiente padrão. `:sandbox` usa `sandbox.api.assinaturas.pagseguro.com`;
+`:production` usa `api.assinaturas.pagseguro.com`, o host que a página de
+[criptografia](https://developer.pagbank.com.br/docs/criptografia-e-chave-publica) indica
+para produção (a página de ambientes não lista Assinaturas; P-1). `base_url` (só `https`)
+sobrescreve o ambiente.
 Um cliente não guarda estado e pode ser compartilhado entre threads.
 
 ## Idempotência
@@ -416,7 +419,7 @@ Segue a documentação oficial, sem prova por requisição. Detalhes em
 
 | Área | Em aberto | Pendências |
 |---|---|---|
-| Produção | URL de Assinaturas; campos de faturas e assinaturas | P-1, P-5, P-20 |
+| Produção | host de Assinaturas em requisição real; campos de faturas e assinaturas | P-1, P-5, P-20 |
 | Chave pública | se `public_keys.create` rotaciona e é aceito sem corpo | P-8, P-15 |
 | Busca | teto de `limit` | P-3 |
 | Webhook | chave (o token do sandbox recebeu 403), header e payload em notificação real | P-10, P-13, P-16 |
