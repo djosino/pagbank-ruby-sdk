@@ -21,19 +21,33 @@ module PagBankSDK
     # expect: :json (readable body), a field name (creations) or :any (the operation
     # already happened, so every 2xx is a success).
     # hide_body: the response carries credentials and never leaves the transport.
-    def initialize(filter, expect:, hide_body: false)
+    # read: see Transport#call.
+    def initialize(filter, expect:, hide_body: false, read: nil)
       @filter = filter
       @expect = expect
       @hide_body = hide_body
+      @read = read
     end
 
     def call(status, body)
       value = parse(body)
       loggable = @hide_body ? nil : loggable_body(value, body)
-      Result.new(value:, loggable:, error: error_for(status, value, loggable))
+      error = error_for(status, value, loggable)
+      return Result.new(value:, loggable:, error:) if error || @read.nil?
+
+      read_result(status, value, loggable)
     end
 
     private
+
+    # Runs inside the parsing, so that a response the caller cannot use is never
+    # logged as a success.
+    def read_result(status, value, loggable)
+      Result.new(value: @read.call(value), loggable:, error: nil)
+    rescue Error => e
+      error = e.class.new(e.message, status:, body: loggable)
+      Result.new(value: nil, loggable:, error:)
+    end
 
     # Only objects and arrays count: a bare scalar could be anything, secrets included.
     def parse(body)

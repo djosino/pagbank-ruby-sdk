@@ -64,6 +64,11 @@ RSpec.describe PagBankSDK::Webhook::Signature do
     expect(valid?(body, sign(rsa, body), base64(rsa.public_to_der))).to be(false)
   end
 
+  it 'returns false for a private key, even with a matching signature' do
+    expect(valid?(body, signature, base64(pair.private_to_der))).to be(false)
+    expect(valid?(body, signature, base64(pair.to_der))).to be(false)
+  end
+
   it 'returns false for an encrypted key without prompting for a password' do
     encrypted = pair.private_to_der(OpenSSL::Cipher.new('aes-256-cbc'), 'fictitious')
 

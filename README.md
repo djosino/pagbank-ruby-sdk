@@ -198,6 +198,12 @@ privada e expor a rota da chave pública são responsabilidade da aplicação
 ([guia](https://developer.pagbank.com.br/docs/connect-challenge)). O uso do resultado na
 chamada seguinte ainda não foi confirmado ([pendência P-11](docs/PENDENCIAS-PAGBANK.md)).
 
+Os hosts são fixos: `environment: :sandbox` usa `sandbox.api.pagseguro.com` e
+`:production` usa `api.pagseguro.com`; `base_url` sobrescreve.
+
+`client_id` e `client_secret`, quando informados, não podem ser vazios nem ter espaço ou
+quebra de linha (ao ler de arquivo, use `strip` na aplicação).
+
 ## Requisitos
 
 Ruby 3.3 ou mais novo.

@@ -100,7 +100,7 @@
 
 **Por quê**: `OpenSSL::PKey.read` aceita qualquer algoritmo e `verify` segue o tipo da chave: uma chave RSA validaria uma assinatura que não é a ECDSA documentada. Chave cifrada sem senha informada ainda abre prompt no terminal.
 
-**Como aplicar**: confira a classe da chave (`OpenSSL::PKey::EC`), passe senha vazia ao `read` e devolva `false` para qualquer entrada externa inválida, tratando cada assinatura da lista em separado.
+**Como aplicar**: confira a classe da chave (`OpenSSL::PKey::EC`), recuse a que tem a parte privada (erro de configuração que passaria despercebido), passe senha vazia ao `read` e devolva `false` para qualquer entrada externa inválida, tratando cada assinatura da lista em separado.
 
 **Como verificar**: `spec/pagbank_sdk/webhook/signature_spec.rb`.
 
@@ -111,6 +111,30 @@
 **Como aplicar**: validação de conteúdo do payload usa o `check:` do `Transport`, que recebe o JSON serializado já lido, antes da requisição.
 
 **Como verificar**: `spec/pagbank_sdk/resources/customers_spec.rb`, grupo `security_code`.
+
+### Valide a resposta antes de notificar o gancho
+
+**Por quê**: o `Connect` validava `access_token` e decifrava depois do `Transport`: o log mostrava 200 sem erro para uma chamada que levantou, e o erro saía sem `status`.
+
+**Como aplicar**: conferência extra do corpo de uma resposta usa o `read:` do `Transport`, aplicado pelo `ResponseParser` antes do `on_request`; não notifique de novo nem levante depois do `call`.
+
+**Como verificar**: `spec/pagbank_sdk/connect_spec.rb`, "reports status and error once".
+
+### Recuse credencial mal formada na construção
+
+**Por quê**: `client_secret` lido de arquivo, com quebra de linha, só falhava na requisição, como `ArgumentError` cru do `net/http`, sem passar pelo gancho; vazio virava header vazio.
+
+**Como aplicar**: toda credencial que vira header é conferida no construtor (String, `\A[[:graph:]]+\z`), sem `strip` silencioso; a mensagem cita o nome do parâmetro, nunca o valor.
+
+**Como verificar**: `spec/pagbank_sdk/connect_spec.rb`, grupo "client credentials".
+
+### Confira o tipo do campo que a gem devolve
+
+**Por quê**: `expect:` do `Transport` só confere se o campo não é vazio; `public_key` numérico ou objeto voltava ao consumidor, e toda assinatura era recusada sem erro.
+
+**Como aplicar**: valor devolvido como String é conferido com `is_a?(String)`, pelo `read:` quando o erro precisa de `status`.
+
+**Como verificar**: `spec/pagbank_sdk/webhook/public_key_spec.rb`.
 
 ### Confira o CVV em toda escrita que leva cartão
 

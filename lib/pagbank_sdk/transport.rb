@@ -27,10 +27,14 @@ module PagBankSDK
     # params:   values of the template placeholders
     # expect:   see ResponseParser
     # check:    receives the payload as it will be sent and raises to refuse it
+    # read:     receives the body of a successful response and returns the value; a
+    #           PagBankSDK::Error raised there gets the status and reaches the hook
     #
-    # Returns the parsed body (nil when `expect: :any` and there is nothing to read).
+    # Returns the parsed body (nil when `expect: :any` and there is nothing to read),
+    # or what `read` returned.
     def call(service:, method:, endpoint:, params: {}, query: {}, headers: {},
-      payload: nil, idempotency_key: nil, expect: :json, context: {}, check: nil)
+      payload: nil, idempotency_key: nil, expect: :json, context: {}, check: nil,
+      read: nil)
       path = expand(endpoint, params)
       body = encode(payload)
       sent = body && JSON.parse(body)
@@ -39,7 +43,8 @@ module PagBankSDK
       entry = { service:, method:, endpoint:, path:, request_payload: filter.call(sent),
                 response_status: nil, response_body: nil, error_message: nil,
                 idempotency_key:, context: }
-      parser = ResponseParser.new(filter, expect:, hide_body: endpoint == TOKEN_ENDPOINT)
+      parser = ResponseParser.new(filter, expect:, read:,
+        hide_body: endpoint == TOKEN_ENDPOINT)
       perform(entry, url(path, query), request_headers(headers, body, idempotency_key),
         body, parser)
     end
@@ -56,7 +61,7 @@ module PagBankSDK
       result = parser.call(status, response.body)
       notify(entry, response_status: status, response_body: result.loggable,
         error_message: result.error&.message)
-      raise result.error if result.error
+      raise result.error, cause: nil if result.error
 
       result.value
     rescue NetworkError => e

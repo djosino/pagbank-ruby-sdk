@@ -299,10 +299,13 @@ PagBankSDK::Webhook.fetch_public_key(token:, environment: nil, base_url: nil) # 
 - Chave pública: Base64 de DER X.509 (SubjectPublicKeyInfo). Assinatura: Base64.
 - O header pode trazer várias assinaturas separadas por vírgula (rotação): remover espaços
   e aceitar se uma for válida.
-- Header vazio, Base64 inválido, chave ilegível ou que não seja EC: `false`, sem exceção.
+- Header vazio, Base64 inválido, chave ilegível, que não seja EC ou que seja **privada**:
+  `false`, sem exceção.
 - Chave: `GET /public-keys?type=webhook` em `https://sandbox.api.pagseguro.com` (host
   diferente do de Assinaturas), resposta `public_key`. Produção não documentada: exige
   `base_url` (P-10).
+- `public_key` ausente, vazio ou que não seja String levanta `InvalidResponse`, com
+  `status`.
 
 ## 11. Connect
 
@@ -317,15 +320,30 @@ connect.challenge(context: {})   # => Data(:access_token, :challenge) já decifr
 ```
 
 - Host: `https://sandbox.api.pagseguro.com` / `https://api.pagseguro.com`; `base_url`
-  sobrescreve.
+  sobrescreve. Os dois são fixos, por decisão do mantenedor (2026-12-05, issue #38). As
+  páginas divergem:
+  [`connect-challenge`](https://developer.pagbank.com.br/docs/connect-challenge) liga o
+  challenge à API de Transferência, que
+  [`ambientes-disponiveis`](https://developer.pagbank.com.br/docs/ambientes-disponiveis)
+  põe em hosts `secure.*`;
+  [`obter-access-token`](https://developer.pagbank.com.br/reference/obter-access-token)
+  documenta `/oauth2/token` sem `secure.`.
 - `POST /oauth2/token`, corpo `{ "grant_type": "challenge", "scope": "certificate.create" }`;
   `X_CLIENT_ID` / `X_CLIENT_SECRET` só quando informados (P-11).
+- `client_id` e `client_secret`, quando não são `nil`, precisam ser String não vazia, sem
+  espaço nem caractere de controle; senão `Connect.new` levanta `ArgumentError` com o nome
+  do parâmetro. O formato é escolha da gem, não da documentação. Um não exige o outro.
 - Decifração RSA-OAEP com SHA-256 no hash **e** no MGF1:
   `key.decrypt(bytes, 'rsa_padding_mode' => 'oaep', 'rsa_oaep_md' => 'sha256', 'rsa_mgf1_md' => 'sha256')`.
 - O token vale 30 s: a gem não faz cache. `#inspect` do resultado não mostra os valores.
 - Erro de decifração vira `PagBankSDK::Error` sem o conteúdo.
-- `private_key` é um PEM sem senha ou `OpenSSL::PKey::RSA`; outra coisa é `ArgumentError`.
-- Resposta sem `access_token` ou `challenge` é `InvalidResponse`, sem o corpo.
+- `private_key` é um PEM sem senha ou `OpenSSL::PKey::RSA` com 2048 bits ou mais
+  ([guia](https://developer.pagbank.com.br/docs/connect-challenge)); outra coisa é
+  `ArgumentError`, em `new`, `decrypt` e `public_key_for`.
+- Resposta sem `access_token` (ou com um que não seja String não vazia) ou sem `challenge`
+  é `InvalidResponse`, sem o corpo.
+- Em `#challenge`, todo erro sobre a resposta (inclusive o de decifração) leva `status`, e
+  o `on_request` recebe o mesmo `error_message`, numa única chamada.
 
 ## 12. Utilitários
 

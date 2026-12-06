@@ -11,7 +11,9 @@ module PagBankSDK
   # are up to the application.
   # https://developer.pagbank.com.br/docs/connect-challenge
   class Connect
-    # https://developer.pagbank.com.br/docs/ambientes-disponiveis
+    # Fixed hosts of both environments, by maintainer decision (P-11). Do not switch
+    # to secure.*: https://developer.pagbank.com.br/reference/obter-access-token
+    # documents /oauth2/token without it.
     HOSTS = {
       sandbox: 'https://sandbox.api.pagseguro.com',
       production: 'https://api.pagseguro.com',
@@ -23,6 +25,9 @@ module PagBankSDK
       'rsa_oaep_md' => 'sha256',
       'rsa_mgf1_md' => 'sha256',
     }.freeze
+
+    # https://developer.pagbank.com.br/docs/connect-challenge
+    MINIMUM_KEY_BITS = 2048
 
     # Both values are credentials, so neither is ever shown.
     Result = Data.define(:access_token, :challenge) do
@@ -57,9 +62,12 @@ module PagBankSDK
     # The empty passphrase keeps OpenSSL from prompting on the terminal.
     def self.private_key(source)
       key = source.is_a?(String) ? OpenSSL::PKey.read(source, '') : source
-      return key if key.is_a?(OpenSSL::PKey::RSA) && key.private?
+      unless key.is_a?(OpenSSL::PKey::RSA) && key.private?
+        raise ArgumentError, 'private_key must be an unencrypted RSA private key'
+      end
+      return key if key.n.num_bits >= MINIMUM_KEY_BITS
 
-      raise ArgumentError, 'private_key must be an unencrypted RSA private key'
+      raise ArgumentError, "private_key must have at least #{MINIMUM_KEY_BITS} bits"
     rescue OpenSSL::PKey::PKeyError
       raise ArgumentError, 'private_key must be an unencrypted RSA private key',
         cause: nil
@@ -73,8 +81,10 @@ module PagBankSDK
       @base_url = Configuration.resolve_base_url(environment:, base_url:, hosts: HOSTS)
       @private_key = self.class.private_key(private_key)
       # https://developer.pagbank.com.br/reference/obter-access-token
-      @headers = { 'X_CLIENT_ID' => client_id, 'X_CLIENT_SECRET' => client_secret }
-                 .compact.freeze
+      @headers = {
+        'X_CLIENT_ID' => header_value(:client_id, client_id),
+        'X_CLIENT_SECRET' => header_value(:client_secret, client_secret),
+      }.compact.freeze
       @transport = Transport.new(
         Configuration.new(token:, base_url: @base_url, logger:, on_request:,
           open_timeout:, read_timeout:, write_timeout:),
@@ -88,15 +98,11 @@ module PagBankSDK
     # documented.
     # TODO: validate in the sandbox before 0.1.0 (docs/DEBITOS.md).
     def challenge(context: {})
-      body = request_challenge(context)
-      access_token = body['access_token']
-      unless access_token.is_a?(String) && !access_token.empty?
-        raise InvalidResponse, 'PagBank unreadable response (no access_token)'
-      end
-
-      Result.new(
-        access_token:,
-        challenge: self.class.decrypt(body['challenge'], @private_key),
+      @transport.call(
+        service: 'connect.challenge', method: 'POST',
+        endpoint: Transport::TOKEN_ENDPOINT, headers: @headers,
+        payload: { grant_type: 'challenge', scope: 'certificate.create' },
+        expect: 'challenge', read: method(:read_result), context:
       )
     end
 
@@ -106,12 +112,26 @@ module PagBankSDK
 
     private
 
-    def request_challenge(context)
-      @transport.call(
-        service: 'connect.challenge', method: 'POST',
-        endpoint: Transport::TOKEN_ENDPOINT, headers: @headers,
-        payload: { grant_type: 'challenge', scope: 'certificate.create' },
-        expect: 'challenge', context:
+    # nil means "do not send the header". The accepted format is the gem's choice, the
+    # same as the token's: anything else breaks the header only at request time. The
+    # message names the parameter, never the value.
+    def header_value(name, value)
+      return if value.nil?
+      return value.dup.freeze if value.is_a?(String) && value.valid_encoding? &&
+                                 value.match?(/\A[[:graph:]]+\z/)
+
+      raise ArgumentError, "#{name} must be a non-empty String without spaces"
+    end
+
+    def read_result(body)
+      access_token = body['access_token']
+      unless access_token.is_a?(String) && !access_token.empty?
+        raise InvalidResponse, 'PagBank unreadable response (no access_token)'
+      end
+
+      Result.new(
+        access_token:,
+        challenge: self.class.decrypt(body['challenge'], @private_key),
       )
     end
   end
