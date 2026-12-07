@@ -58,6 +58,12 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões em
   `inactivated_plan` e nada é criado: é recusa, não resultado desconhecido (D-11). Não é
   `ValidationError`, porque não aponta campo; `rescue PagBankSDK::Error` continua
   capturando (issue #66).
+- `Connect#challenge`, só documentação (o comportamento não muda): no sandbox, o Bearer do
+  token da API é conferido em `/oauth2/token` e o corpo da gem passa pela validação. Sem a
+  URL da chave pública cadastrada para a conta, a resposta é 404 `41013 not_found_url`,
+  levantado como `NotFound` com o código na mensagem. O README passa a indicar a chamada
+  seguinte (`POST /certificates` com `X_CHALLENGE`). Campos da resposta e validade seguem
+  sem observação (P-11, issue #55).
 
 - `Client`: o `read_timeout` padrão passa de 10 s para 30 s. No sandbox, uma criação de
   assinante com cartão terminou em `NetworkError` (`Net::ReadTimeout`) com 10 s e o

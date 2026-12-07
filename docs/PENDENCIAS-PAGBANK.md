@@ -29,7 +29,7 @@ O que não der para validar por requisição segue a documentação oficial.
 | P-5 | Campos das faturas | chave `invoices`, campo `occurrence` (observados no sandbox, 2026-12-05) | sem schema na doc; falta confirmar em produção e se o valor é `amount.value` |
 | P-8 | `/public-keys` | `GET` lê (observado em 2026-12-06: Base64 de DER de uma chave RSA) (página `consultar-chave-publica-pagamento-recorrente`: `public_key`, `created_at`; observado: `public_key`, `links`), `PUT` sem corpo cria | se o `PUT` rotaciona a chave (a página não diz) |
 | P-10 | Assinatura do webhook | verificada conforme a doc; nunca testada com um webhook real. Chave: `GET /public-keys/webhook` em `sandbox.api.pagseguro.com`, como em [`consultar-chave-publica`](https://developer.pagbank.com.br/reference/consultar-chave-publica); observado no sandbox (2026-12-06, issue #54): EC `prime256v1`, Base64 de DER X.509, campos `public_key` e `created_at` | se o header chega em Assinaturas e se é essa chave que o assina; o host de produção da chave (nenhuma página o dá) |
-| P-11 | Connect challenge | Bearer do `api_token`; resposta com `access_token` e `challenge` (referência `obter-access-token`); `grant_type` como na referência (o guia escreve `grand_type`); validade não controlada pela gem (guia: 30 s; exemplo da referência: `expires_in` 300). Host fixo, por decisão do mantenedor (2026-12-05): `sandbox.api.pagseguro.com` / `api.pagseguro.com` | se o Bearer vale em `/oauth2/token`, como token e challenge entram na chamada seguinte, a validade real. As páginas divergem sobre o host (não é pendência de escolha): [`connect-challenge`](https://developer.pagbank.com.br/docs/connect-challenge) liga o challenge à API de Transferência; [`ambientes-disponiveis`](https://developer.pagbank.com.br/docs/ambientes-disponiveis) põe Transferência em `secure.*`; [`obter-access-token`](https://developer.pagbank.com.br/reference/obter-access-token) lista só `sandbox.api.pagseguro.com` |
+| P-11 | Connect challenge | Bearer do `api_token`; corpo `grant_type` `challenge` e `scope` `certificate.create`; resposta com `access_token` e `challenge` (referência `obter-access-token`); validade não controlada pela gem. Host fixo, por decisão do mantenedor (2026-12-05): `sandbox.api.pagseguro.com` / `api.pagseguro.com`. Observado no sandbox (2026-12-07, issue #55): rota no host geral, Bearer conferido, corpo da gem aceito pela validação; sem a URL da chave pública cadastrada, 404 `41013 not_found_url` (seção abaixo) | com a URL cadastrada: os campos reais da resposta e a decifração; a validade real (guia e [`codigos-de-erro-certificado-digital`](https://developer.pagbank.com.br/reference/codigos-de-erro-certificado-digital): 30 s; exemplo de `obter-access-token`: `expires_in` 300), que só se mede usando o token em `POST /certificates` (escrita) |
 | P-13 | Eventos de cobrança recorrente | `subscription.activated` / `.recurrence` | forma do payload quando a cobrança é negada |
 | P-14 | Conta PF | não suportada | a doc diz que a API é só para PJ (401/403) |
 | P-15 | `Content-Type` em `PUT` sem corpo | a gem não define; no Ruby 3.3 o `net/http` acrescenta `application/x-www-form-urlencoded` | se `public_keys.create` (W8) é aceito assim; o cancelamento foi aceito no sandbox (2026-12-05) |
@@ -77,6 +77,60 @@ uma variante por vez:
   `card` do host geral é a mesma de `GET /public-keys` de Assinaturas.
 - A gem usa a rota documentada e observada (`/public-keys/webhook` no host geral). O
   `?type=webhook` no host de Assinaturas funcionou, mas não tem página: não é usado.
+
+## Connect challenge no sandbox (2026-12-07, issue #55)
+
+Páginas relidas em 2026-12-07 (todas atualizadas pelo PagBank em 2026-08-26, salvo
+`certificado-digital`, em 2026-10-16):
+
+- [`connect-challenge`](https://developer.pagbank.com.br/docs/connect-challenge) escreve
+  `grand_type`, dá 30 s de validade e diz que a URL da chave pública é cadastrada no
+  sandbox por formulário (prazo de até 2 dias úteis) e em produção em Vendas > Integrações.
+- [`obter-access-token`](https://developer.pagbank.com.br/reference/obter-access-token):
+  `POST /oauth2/token` em `sandbox.api.pagseguro.com`, `Authorization: Bearer`,
+  `X_CLIENT_ID` e `X_CLIENT_SECRET`; exemplo do challenge com `access_token`, `token_type`,
+  `expires_in` (300), `scope` e `challenge`.
+- [`criar-certificado-digital`](https://developer.pagbank.com.br/reference/criar-certificado-digital)
+  é a chamada seguinte: `POST /certificates` com o `access_token` como Bearer e o challenge
+  decifrado no header `X_CHALLENGE`; o escopo aparece como `create.certificate`.
+  [`certificado-digital`](https://developer.pagbank.com.br/docs/certificado-digital): o
+  certificado (mTLS) é obrigatório em `secure.api.pagseguro.com`, e criar outro invalida o
+  anterior na hora. A gem não cria certificado.
+- [`codigos-de-erro-connect`](https://developer.pagbank.com.br/reference/codigos-de-erro-connect):
+  41013 `not_found_url`, "A URL não está parametrizada para o cliente informado"; 41014 a
+  41016 são a URL sem o retorno esperado, em formato inválido ou com chave inválida.
+  [`codigos-de-erro-certificado-digital`](https://developer.pagbank.com.br/reference/codigos-de-erro-certificado-digital):
+  `invalid_token` quando o token "tenha excedido o tempo de validade de 30 segundos".
+
+Medição com o token de Assinaturas do sandbox e uma aplicação Connect do mantenedor (com
+`client_id`, `client_secret` e chave), `POST /oauth2/token`, uma variante por vez. Corpo
+`{"grant_type":"challenge","scope":"certificate.create"}` salvo onde indicado:
+
+| Host | Variante | Resposta |
+|---|---|---|
+| `sandbox.api.pagseguro.com` | rota inexistente, sem `Authorization` (controle) | 403, `x-amzn-errortype: MissingAuthenticationTokenException` |
+| `sandbox.api.pagseguro.com` | sem `Authorization` | 401, `41008 invalid_token` |
+| `sandbox.api.pagseguro.com` | Bearer inválido | 401 |
+| `sandbox.api.pagseguro.com` | Bearer, sem `X_CLIENT_*` | 404, `41013 not_found_url` |
+| `sandbox.api.pagseguro.com` | Bearer, `X_CLIENT_ID` e `X_CLIENT_SECRET` | 404, `41013 not_found_url` |
+| `sandbox.api.pagseguro.com` | Bearer, só `X_CLIENT_ID` | 404, `41013 not_found_url` |
+| `sandbox.api.pagseguro.com` | `X_CLIENT_*` sem `Authorization` | 401 |
+| `sandbox.api.pagseguro.com` | Bearer e `X_CLIENT_*`, `scope` `create.certificate` | 400, `41001 invalid_request`, `parameter_name` `scope` |
+| `sandbox.api.pagseguro.com` | Bearer e `X_CLIENT_*`, sem `scope` | 400, `41001`, `parameter_name` `scope` |
+| `sandbox.api.pagseguro.com` | Bearer e `X_CLIENT_*`, `grand_type` | 400, `41001`, `parameter_name` `grant_type` |
+| `sandbox.api.pagseguro.com` | Bearer e `X_CLIENT_*`, `grant_type` desconhecido | 400, `41005 unsupported_grant_type` |
+| `sandbox.api.pagseguro.com` | `Connect#challenge` da gem, com e sem `client_id` | `NotFound`, `41013 not_found_url` |
+| `secure.sandbox.api.pagseguro.com` | com e sem `Authorization`, com `X_CLIENT_*` | conexão encerrada no TLS (`ECONNRESET`), sem certificado de cliente |
+
+- A rota existe no host geral, e o Bearer da API é conferido nela: sem ele ou com um
+  inválido, 401.
+- O corpo da gem passa pela validação: os erros de `scope` e `grant_type` vêm antes do
+  41013, que só aparece com o corpo certo. `create.certificate` e `grand_type` são
+  recusados.
+- O 41013 não muda com `X_CLIENT_*`, e nenhum 41014 a 41016 apareceu: a URL da chave não
+  está cadastrada para a conta do token, então o PagBank nem a buscou. Nenhum challenge foi
+  emitido: campos da resposta, decifração e validade seguem sem observação.
+- `secure.*` não serve o token sem certificado de cliente. O host fixado não muda.
 
 ## Cartão cifrado e cartões de teste (2026-12-06)
 
@@ -244,7 +298,7 @@ Segue aberto, com o motivo:
 | P-23 | leitura no sandbox com o token do mantenedor (agentes não leem `.env` nem chamam a API) |
 | P-10 (chave) | host de produção: nenhuma página o dá, e agentes não chamam produção; depois da 1.0, pelo mantenedor (decisão de 2026-12-06) |
 | P-8 (criação), P-15 | `PUT /public-keys`: pode rotacionar a chave do sandbox; só com autorização à parte |
-| P-11 | Connect: chave privada e credenciais; o `AGENTS.md` proíbe agentes de ler chaves |
+| P-11 | Connect: a URL da chave pública cadastrada para a conta do token do sandbox (sem ela, 404 `41013`); a validade só se mede com `POST /certificates`, escrita que precisa de autorização à parte |
 | P-10 (header), P-13, P-16 | notificação real em uma URL pública cadastrada |
 | P-1, P-5, P-20 | confirmação de produção (sandbox conferido: faturas e assinaturas com os campos lidos); depois da 1.0, pelo mantenedor (decisão de 2026-12-06) |
 | P-14 | conta de pessoa física |

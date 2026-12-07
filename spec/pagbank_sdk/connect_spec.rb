@@ -299,6 +299,33 @@ RSpec.describe PagBankSDK::Connect do
       end
     end
 
+    # Bodies observed in the sandbox (2026-12-07, P-11); codes from
+    # https://developer.pagbank.com.br/reference/codigos-de-erro-connect
+    {
+      'a public key URL not registered for the account' =>
+        [404, '{"error_messages":[{"code":"41013","description":"not_found_url"}]}',
+         PagBankSDK::NotFound, 'PagBank request failed (HTTP 404); 41013 not_found_url'],
+      'a rejected Bearer' =>
+        [401, '{"error_messages":[{"code":"41008","description":"invalid_token"}]}',
+         PagBankSDK::Unauthorized,
+         'PagBank request failed (HTTP 401); 41008 invalid_token'],
+      'a rejected scope' =>
+        [400, '{"error_messages":[{"code":"41001","description":"invalid_request",' \
+              '"parameter_name":"scope"}]}',
+         PagBankSDK::ValidationError,
+         'PagBank request failed (HTTP 400); 41001 scope invalid_request'],
+    }.each do |label, (status, body, klass, message)|
+      it "keeps the code of #{label} in the error" do
+        stub_token(status:, body:)
+
+        error = capture_error { connect.challenge }
+
+        expect(error).to be_an_instance_of(klass)
+        expect(error).to have_attributes(message:, status:)
+        expect(entries.first).to include(response_status: status, error_message: message)
+      end
+    end
+
     it 'masks a client secret echoed by the API' do
       description = 'bad fictitious-secret'
       stub_token(status: 401,
