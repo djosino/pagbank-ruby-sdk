@@ -48,6 +48,11 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões em
 - Erros: `AmbiguousMatch` é a nova base de `AmbiguousSubscription` e `AmbiguousPlan`, com
   `ids`. Quem captura `AmbiguousSubscription` não precisa mudar nada.
 - `Plan` ganha os leitores `reference_id`, `status` e `amount_cents` (`amount.value`).
+- Erros: o HTTP 422 levanta `PagBankSDK::Unprocessable` (`< Error`) em vez da base
+  `PagBankSDK::Error`. No sandbox, `POST /subscriptions` com plano `INACTIVE` responde 422
+  `inactivated_plan` e nada é criado: é recusa, não resultado desconhecido (D-11). Não é
+  `ValidationError`, porque não aponta campo; `rescue PagBankSDK::Error` continua
+  capturando (issue #66).
 
 - `Client`: o `read_timeout` padrão passa de 10 s para 30 s. No sandbox, uma criação de
   assinante com cartão terminou em `NetworkError` (`Net::ReadTimeout`) com 10 s e o

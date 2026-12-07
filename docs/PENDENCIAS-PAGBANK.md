@@ -18,6 +18,7 @@ O que não der para validar por requisição segue a documentação oficial.
 | D-8 | `total` da busca por `reference_id` | `result_set.total` da listagem de assinantes | com `reference_id` o `total` vem sem filtro: 10, com 1 item (sandbox, 2026-12-06). A gem devolve `total` sempre `nil` em `search_by_reference_id`, sem repassar o número (issue #53) |
 | D-9 | Chave de idempotência | a chave evita repetição | repetir a mesma chave e o mesmo corpo criou **outro** plano e **outra** assinatura (as duas com o mesmo `reference_id`, que também não é único). Em assinantes, estorno e cancelamento a segunda chamada foi recusada por regra de negócio (409 de `tax_id` repetido, 400 "já estornado", 409 de status final), sem erro de chave em uso. Quatro threads simultâneas com a mesma chave e o mesmo corpo criaram **quatro** assinaturas (sandbox, 2026-12-06) |
 | D-10 | Termo com acento em `q` | `q` filtra assinantes | `José` (UTF-8 ou NFD) não acha o assinante `José Sintético Teste`; `Jose` acha; em ISO-8859-1 o sandbox responde 403. A gem remove as marcas de acento latinas do termo antes de enviar, e `José` passou a achar (2026-12-06) |
+| D-11 | Plano `INACTIVE` em `POST /subscriptions` | `codigos-de-erros-assinaturas` só cita 400, 401, 403, 404, 406 e 415, e a tabela de códigos não traz `inactivated_plan`; `criar-assinatura` documenta 200 e 400; `inativar-plano` só diz que não se associa assinatura a plano inativo (páginas relidas em 2026-12-06) | 422 `inactivated_plan`, sem `parameter_name`, nenhuma assinatura criada (sandbox, 2026-12-06, medição da issue #61). A gem levanta `Unprocessable` para todo 422 (issue #66); "nada criado" só vale para esse endpoint |
 
 ## Abertas
 
@@ -165,7 +166,7 @@ nenhuma assinatura criada. Páginas lidas no mesmo dia: `criar-plano`, `listar-p
 - **Plano `INACTIVE` em `POST /subscriptions`.** 422, `error` `inactivated_plan`,
   `parameter_name` nulo ("Its plan has been inactivated. Please check other plans in
   use."), e nenhuma assinatura criada (a listagem pelo `reference_id` dela deu 0). A gem
-  levanta esse 422 como `PagBankSDK::Error` (sem subclasse; issue #66). `PUT /plans/{id}/inactivate`
+  levanta esse 422 como `PagBankSDK::Unprocessable` (D-11, issue #66). `PUT /plans/{id}/inactivate`
   respondeu 2xx com corpo vazio (a página mostra `{}`).
 - **Conferência do corpo.** Resposta do `POST` e itens da listagem têm `amount`,
   `created_at`, `editable`, `id`, `interval`, `links`, `name`, `payment_method`,

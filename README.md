@@ -91,6 +91,7 @@ Todos descendem de `PagBankSDK::Error`, com `status`, `body` (filtrado), `errors
 | `Unauthorized` | 401, 403 |
 | `NotFound` | 404 |
 | `Conflict` | 409 |
+| `Unprocessable` | 422, fora da documentação; visto ao criar assinatura em plano `INACTIVE` |
 | `ServerError` | 5xx |
 | `InvalidResponse` | 2xx ilegível ou sem o campo esperado |
 | `InvalidInput` | valor recusado pela gem antes da requisição |
@@ -177,9 +178,10 @@ end
   `PagBankSDK::AmbiguousPlan` (`error.ids`), sem `POST`. O `name` não é conferido.
 - `interval` omitido, ou sem `unit` ou `length`, é comparado com `MONTH` e 1, os padrões da
   página `criar-plano` (P-24, ainda não conferido no sandbox).
-- **Plano `INACTIVE` conta como existente**: assinatura nele dá 422 `inactivated_plan`.
-  Reative com `PUT /plans/{id}` (`status: ACTIVE`; a gem ainda não tem esse método) ou use
-  outro `reference_id`.
+- **Plano `INACTIVE` conta como existente**: assinatura nele levanta
+  `PagBankSDK::Unprocessable` (422 `inactivated_plan`); confira `plan.status`. Reative
+  com `PUT /plans/{id}` (`status: ACTIVE`; a gem ainda não tem esse método) ou use outro
+  `reference_id`.
 - O `POST /plans` aceita só letras, dígitos, `-` e `_` no `reference_id` (diferente das
   assinaturas, recusa `.`). A gem não confere: com outro caractere, o filtro volta vazio e
   o `POST` levanta `ValidationError` sem criar.
@@ -254,6 +256,16 @@ client.subscriptions.cancel(subscription.id, idempotency: ['cancel', subscriptio
   se nenhuma tiver o `reference_id` (veja abaixo). O PagBank não impede dois
   `reference_id` iguais e, no sandbox, a mesma chave de idempotência também criou duas
   assinaturas (D-9).
+- Plano `INACTIVE`: o `POST` levanta `PagBankSDK::Unprocessable` (422), com `error`
+  `inactivated_plan` em `error.errors` e `fields` vazio. Nada foi criado (sandbox,
+  2026-12-06): é recusa, não resultado desconhecido, então não reconcilie nem repita.
+  Reative o plano ou use outro. O 422 não está na documentação do PagBank; em outro
+  endpoint, a gem levanta a mesma classe, mas não se sabe o que ele quer dizer.
+
+  ```ruby
+  rescue PagBankSDK::Unprocessable => e
+    e.errors.any? { |m| m['error'] == 'inactivated_plan' } # plano inativo
+  ```
 - A documentação dá validade de 48 h às chaves de cancelamento e estorno: depois disso,
   não conte com elas para evitar repetição.
 - `security_code`, quando informado, precisa ser String de 3 ou 4 dígitos.
@@ -286,7 +298,8 @@ end
   `PagBankSDK::AmbiguousSubscription` (`error.ids`), sem `POST`; quem decide é você.
 - Listagem que não dá para completar levanta `IncompleteListing` e nada é criado. A gem
   não repete requisição: se a própria `create_or_find` falhar, o resultado volta a ser
-  desconhecido e você a chama de novo.
+  desconhecido e você a chama de novo. Se nenhuma for achada e o plano estiver
+  `INACTIVE`, o `POST` levanta `Unprocessable` e chamar de novo dá o mesmo erro.
 - **Não protege chamadas simultâneas** com o mesmo `reference_id`: as duas listagens veem
   zero e as duas criam. Serialize por `reference_id` (lock, fila ou índice único no seu
   banco).

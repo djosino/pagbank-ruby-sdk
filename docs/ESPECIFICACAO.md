@@ -127,6 +127,7 @@ Regras comuns:
     (`ids`; a mensagem não traz `reference_id` nem dado pessoal), sem `POST`;
   - listagem incompleta ou erro nela: o erro (`IncompleteListing`, `NetworkError`...), sem
     `POST`; falha no `POST` sobe como em `create`, e a gem não repete nenhuma requisição.
+    Plano `INACTIVE` é recusa: `Unprocessable` (§8), nada criado, e repetir dá o mesmo.
   Não protege duas chamadas simultâneas com o mesmo `reference_id` (as duas listagens veem
   zero): serialize no consumidor (no sandbox, 4 threads criaram 4 assinaturas). Depois de um
   timeout em que o PagBank criou a assinatura, a listagem seguinte já a trazia (P-21,
@@ -153,8 +154,8 @@ Regras comuns:
   Os limites são os de `subscriptions.create_or_find`: chamadas simultâneas não são
   protegidas (no sandbox, 4 threads criaram 4 planos) e produção não foi testada (P-21,
   P-22). Plano sem `reference_id`, ou com ele trocado por `PUT`, não é achado. Assinatura
-  em plano `INACTIVE` dá 422 `inactivated_plan`: quem chama confere `plan.status`. No
-  hook, a listagem sai como `plans.reconcile`.
+  em plano `INACTIVE` levanta `Unprocessable` (422 `inactivated_plan`, §8): quem chama
+  confere `plan.status`. No hook, a listagem sai como `plans.reconcile`.
 
 - Payload é um `Hash` com os **nomes da API**, enviado como veio. A gem não renomeia campos.
   Payload de outro tipo (`items` que não é `Array`, na troca de cartão) levanta
@@ -253,6 +254,7 @@ Status ficam como a String da API (constantes em `PagBankSDK::Status::Subscripti
 | `Unauthorized` | 401, 403 |
 | `NotFound` | 404 |
 | `Conflict` | 409 |
+| `Unprocessable` | 422: fora de `codigos-de-erros-assinaturas`; observado só em `POST /subscriptions` com plano `INACTIVE` (`inactivated_plan`, sem `parameter_name`; nada criado) |
 | `ServerError` | 5xx |
 | `InvalidResponse` | 2xx ilegível ou sem o campo esperado (§4) |
 | `InvalidInput` | valor recusado pela gem antes da requisição (§12) |
@@ -265,6 +267,9 @@ Status ficam como a String da API (constantes em `PagBankSDK::Status::Subscripti
 `description`, `parameter_name`), `#fields` (cada `parameter_name` cortado no primeiro `.`
 ou `[`, sem repetição: `phones[0].number` vira `phones`).
 A mensagem nunca inclui token nem dado pessoal. 3xx e 4xx fora da tabela levantam `Error`.
+`Unprocessable` não herda de `ValidationError`: o `inactivated_plan` não aponta campo
+(`fields` vazio) e vem de plano inativo, não de dado do pagador. A classe vale para o 422
+de qualquer endpoint; "nada criado" só foi observado em `POST /subscriptions`.
 
 `Error#body` não JSON (proxy, HTML) vira `"[não JSON: N bytes]"`, e no `/oauth2/token` é
 sempre `nil`. A máscara de `description` da §9 vale também em `Error#errors` e na mensagem.
