@@ -14,6 +14,11 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões em
 
 ### Corrigido
 
+- `Webhook.fetch_public_key`: pedia `GET /public-keys?type=webhook`, a forma de
+  `validacao-de-autenticidade`, e o sandbox respondia 403 com qualquer token, porque essa
+  rota não existe. Agora pede `GET /public-keys/webhook`, como em `consultar-chave-publica`;
+  no sandbox devolveu a chave EC `prime256v1` (issue #54). Produção segue exigindo
+  `base_url`.
 - `client.subscriptions.create_or_find`: repetir `subscriptions.create` depois de falha
   podia duplicar a assinatura, porque a chave de idempotência não deduplica e o
   `reference_id` não é único (D-9). O método lista todas as assinaturas e só cria se
