@@ -28,7 +28,7 @@ O que não der para validar por requisição segue a documentação oficial.
 | P-3 | Máximo de `limit` (o `offset` está resolvido em D-6) | `limit=100` | `limit=1000` e `limit=100000` são aceitos (o `result_set.limit` repete o valor), mas o sandbox tinha só 10 registros: o teto real é desconhecido. Não afeta a completude, conferida por `total` e página vazia |
 | P-5 | Campos das faturas | chave `invoices`, campo `occurrence` (observados no sandbox, 2026-12-05) | sem schema na doc; falta confirmar em produção e se o valor é `amount.value` |
 | P-8 | `/public-keys` | `GET` lê (observado em 2026-12-06: Base64 de DER de uma chave RSA) (página `consultar-chave-publica-pagamento-recorrente`: `public_key`, `created_at`; observado: `public_key`, `links`), `PUT` sem corpo cria | se o `PUT` rotaciona a chave (a página não diz) |
-| P-10 | Assinatura do webhook | verificada conforme a doc; nunca testada com um webhook real | se o header chega em Assinaturas, a curva, o host de produção da chave (`GET /public-keys?type=webhook` em `sandbox.api.pagseguro.com`) |
+| P-10 | Assinatura do webhook | verificada conforme a doc; nunca testada com um webhook real. Chave: `GET /public-keys/webhook` em `sandbox.api.pagseguro.com`, como em [`consultar-chave-publica`](https://developer.pagbank.com.br/reference/consultar-chave-publica); observado no sandbox (2026-12-06, issue #54): EC `prime256v1`, Base64 de DER X.509, campos `public_key` e `created_at` | se o header chega em Assinaturas e se é essa chave que o assina; o host de produção da chave (nenhuma página o dá) |
 | P-11 | Connect challenge | Bearer do `api_token`; resposta com `access_token` e `challenge` (referência `obter-access-token`); `grant_type` como na referência (o guia escreve `grand_type`); validade não controlada pela gem (guia: 30 s; exemplo da referência: `expires_in` 300). Host fixo, por decisão do mantenedor (2026-12-05): `sandbox.api.pagseguro.com` / `api.pagseguro.com` | se o Bearer vale em `/oauth2/token`, como token e challenge entram na chamada seguinte, a validade real. As páginas divergem sobre o host (não é pendência de escolha): [`connect-challenge`](https://developer.pagbank.com.br/docs/connect-challenge) liga o challenge à API de Transferência; [`ambientes-disponiveis`](https://developer.pagbank.com.br/docs/ambientes-disponiveis) põe Transferência em `secure.*`; [`obter-access-token`](https://developer.pagbank.com.br/reference/obter-access-token) lista só `sandbox.api.pagseguro.com` |
 | P-13 | Eventos de cobrança recorrente | `subscription.activated` / `.recurrence` | forma do payload quando a cobrança é negada |
 | P-14 | Conta PF | não suportada | a doc diz que a API é só para PJ (401/403) |
@@ -51,6 +51,32 @@ sem requisição (P-10):
   transição o header pode trazer a assinatura antiga e a nova. A gem não oferece a
   renovação.
 - Pede confirmar a URL de produção do endpoint de chaves.
+
+## Chave do webhook no sandbox (2026-12-06, issue #54)
+
+As páginas divergem na rota: [`validacao-de-autenticidade`](https://developer.pagbank.com.br/reference/validacao-de-autenticidade)
+usa `GET /public-keys?type=webhook`; [`consultar-chave-publica`](https://developer.pagbank.com.br/reference/consultar-chave-publica)
+usa `GET /public-keys/{type}`. Nenhuma das duas dá host de produção, e nenhuma página de
+Assinaturas documenta chave de webhook. Só leituras, com o token de Assinaturas do sandbox,
+uma variante por vez:
+
+| Host | Requisição | Resposta |
+|---|---|---|
+| `sandbox.api.pagseguro.com` | `GET /public-keys?type=webhook` | 403, `x-amzn-errortype: IncompleteSignatureException` |
+| `sandbox.api.pagseguro.com` | `GET /public-keys` | 403, o mesmo |
+| `sandbox.api.pagseguro.com` | `GET /public-keys?type=webhook`, sem `Authorization` | 403, `MissingAuthenticationTokenException` |
+| `sandbox.api.pagseguro.com` | `GET /public-keys/webhook` | 200, EC `prime256v1`; `public_key` e `created_at` (Integer) |
+| `sandbox.api.pagseguro.com` | `GET /public-keys/webhook`, sem `Authorization` | 401, corpo vazio |
+| `sandbox.api.pagseguro.com` | `GET /public-keys/card` | 200, RSA 2048 |
+| `sandbox.api.assinaturas.pagseguro.com` | `GET /public-keys?type=webhook` | 200, EC `prime256v1`; `public_key` e `links` |
+| `sandbox.api.assinaturas.pagseguro.com` | `GET /public-keys/webhook` | 405 |
+
+- O 403 não era escopo do token: a forma com query não é rota. Sem `Authorization`, a rota
+  que existe responde 401 e a que não existe responde 403 `Missing Authentication Token`.
+- A chave EC é a mesma nos dois hosts (impressão digital SHA-256 do DER igual), e a chave
+  `card` do host geral é a mesma de `GET /public-keys` de Assinaturas.
+- A gem usa a rota documentada e observada (`/public-keys/webhook` no host geral). O
+  `?type=webhook` no host de Assinaturas funcionou, mas não tem página: não é usado.
 
 ## Cartão cifrado e cartões de teste (2026-12-06)
 
@@ -76,8 +102,8 @@ Observado:
 - `limit=1000` e `limit=100000` aceitos; o teto real segue desconhecido (10 registros).
 - `GET /public-keys`: String Base64 de DER de chave RSA.
 - Chave do webhook: `GET /public-keys?type=webhook` em `sandbox.api.pagseguro.com` devolveu
-  **403** com o token de Assinaturas do sandbox (P-10). Falta saber se o token precisa de
-  outro escopo.
+  **403** com o token de Assinaturas do sandbox (P-10). Causa achada depois: a rota é
+  `/public-keys/webhook` (veja "Chave do webhook no sandbox").
 - Assinaturas: 7 (6 `CANCELED`, 1 `ACTIVE`); `next_invoice_at` ausente nas canceladas.
   Faturas com `amount.value` e `occurrence` em todas; pagamento com `invoice.amount.value`.
 - `GET /subscriptions/{id}` não tem `current_invoice` (P-16 só se vê no webhook).
@@ -216,11 +242,11 @@ Segue aberto, com o motivo:
 |---|---|
 | P-3 | mais de 100 registros no sandbox |
 | P-23 | leitura no sandbox com o token do mantenedor (agentes não leem `.env` nem chamam a API) |
-| P-10 (chave) | escopo do token para `type=webhook` |
+| P-10 (chave) | host de produção: nenhuma página o dá, e agentes não chamam produção; depois da 1.0, pelo mantenedor (decisão de 2026-12-06) |
 | P-8 (criação), P-15 | `PUT /public-keys`: pode rotacionar a chave do sandbox; só com autorização à parte |
 | P-11 | Connect: chave privada e credenciais; o `AGENTS.md` proíbe agentes de ler chaves |
 | P-10 (header), P-13, P-16 | notificação real em uma URL pública cadastrada |
-| P-1, P-5, P-20 | confirmação de produção (sandbox conferido: faturas e assinaturas com os campos lidos) |
+| P-1, P-5, P-20 | confirmação de produção (sandbox conferido: faturas e assinaturas com os campos lidos); depois da 1.0, pelo mantenedor (decisão de 2026-12-06) |
 | P-14 | conta de pessoa física |
 | P-24 | escrita no sandbox (criar um plano sem `interval` e inativá-lo), com autorização do mantenedor |
 

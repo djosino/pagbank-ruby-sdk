@@ -3,7 +3,9 @@
 Consultadas em 2026-12-05; `ambientes-disponiveis` e `criptografia-e-chave-publica`
 relidas em 2026-12-06 (P-1). `criar-plano`, `listar-planos`, `inativar-plano` e
 `alterar-plano` lidas em 2026-12-06 (issue #61). `codigos-de-erros-assinaturas`,
-`criar-assinatura` e `inativar-plano` relidas em 2026-12-06 (issue #66). Índice completo: <https://developer.pagbank.com.br/llms.txt>.
+`criar-assinatura` e `inativar-plano` relidas em 2026-12-06 (issue #66).
+`validacao-de-autenticidade`, `consultar-chave-publica`, `webhooks-assinaturas` e as páginas
+de chave pública de Assinaturas lidas em 2026-12-06 (issue #54). Índice completo: <https://developer.pagbank.com.br/llms.txt>.
 
 ## Guias
 
@@ -39,6 +41,7 @@ relidas em 2026-12-06 (P-1). `criar-plano`, `listar-planos`, `inativar-plano` e
 | Códigos de erro | [codigos-de-erros-assinaturas](https://developer.pagbank.com.br/reference/codigos-de-erros-assinaturas) |
 | Webhooks | [webhooks-assinaturas](https://developer.pagbank.com.br/reference/webhooks-assinaturas) |
 | Assinatura do webhook | [validacao-de-autenticidade](https://developer.pagbank.com.br/reference/validacao-de-autenticidade) |
+| Chave pública do webhook | [consultar-chave-publica](https://developer.pagbank.com.br/reference/consultar-chave-publica) (`GET /public-keys/{type}`) |
 
 Cartões de teste: [testar-sua-integracao-pagamentos-recorrentes](https://developer.pagbank.com.br/reference/testar-sua-integracao-pagamentos-recorrentes) (CVV `123`, validade `12/2026`; consultada em 2026-12-06).
 

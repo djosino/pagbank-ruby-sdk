@@ -358,9 +358,10 @@ PagBankSDK::Webhook.fetch_public_key(token:, environment: nil, base_url: nil) # 
   e aceitar se uma for válida.
 - Header vazio, Base64 inválido, chave ilegível, que não seja EC ou que seja **privada**:
   `false`, sem exceção.
-- Chave: `GET /public-keys?type=webhook` em `https://sandbox.api.pagseguro.com` (host
-  diferente do de Assinaturas), resposta `public_key`. Produção não documentada: exige
-  `base_url` (P-10).
+- Chave: `GET /public-keys/webhook` em `https://sandbox.api.pagseguro.com` (host
+  diferente do de Assinaturas), resposta `public_key`, como em `consultar-chave-publica`.
+  O `?type=webhook` de `validacao-de-autenticidade` não é rota: o sandbox respondeu 403
+  (P-10). Produção não documentada: exige `base_url`.
 - `public_key` ausente, vazio ou que não seja String levanta `InvalidResponse`, com
   `status`.
 

@@ -483,7 +483,7 @@ Segue a documentação oficial, sem prova por requisição. Detalhes em
 | Produção | host de Assinaturas em requisição real; campos de faturas e assinaturas | P-1, P-5, P-20 |
 | Chave pública | se `public_keys.create` rotaciona e é aceito sem corpo | P-8, P-15 |
 | Busca | teto de `limit` | P-3 |
-| Webhook | chave (o token do sandbox recebeu 403), header e payload em notificação real | P-10, P-13, P-16 |
+| Webhook | host de produção da chave; header e payload em notificação real | P-10, P-13, P-16 |
 | Connect | uso do token e do challenge, validade | P-11 |
 | Conta | a API é só para pessoa jurídica | P-14 |
 

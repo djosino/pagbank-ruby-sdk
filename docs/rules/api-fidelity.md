@@ -16,6 +16,26 @@
 
 **Como verificar**: `spec/conventions/protocol_spec.rb`.
 
+### Antes de atribuir um 403 ao token, confirme que a rota existe
+
+**Por quê**: o 403 de `GET /public-keys?type=webhook` ficou registrado como "o token
+precisa de outro escopo" (P-10). A causa era a rota: `validacao-de-autenticidade` põe o
+tipo na query, `consultar-chave-publica` no caminho, e só `/public-keys/webhook` existe. O
+gateway do PagBank responde 403 a rota inexistente, com qualquer token (issue #54,
+2026-12-06).
+
+**Como aplicar**: 403 com `x-amzn-errortype` (`MissingAuthenticationTokenException`,
+`IncompleteSignatureException`) ou mensagem sobre o header `Authorization` indica rota
+inexistente, não permissão. Repita a mesma requisição sem `Authorization`: a rota que
+existe responde 401. Quando páginas oficiais divergem na forma da requisição (query ou
+caminho, host), meça cada forma, uma variante por vez, e use a que tem página e respondeu;
+forma que só foi observada, sem página, não entra sem decisão do mantenedor. Registre a
+tabela das variantes em `docs/PENDENCIAS-PAGBANK.md`.
+
+**Como verificar**: `spec/pagbank_sdk/webhook/public_key_spec.rb` ("sends the type in the
+path, without a query"); revisão do PR confere que todo 403 registrado em
+`PENDENCIAS-PAGBANK.md` traz o `x-amzn-errortype` e a resposta sem `Authorization`.
+
 ### Na dúvida não validada por requisição, siga a documentação oficial
 
 **Por quê**: decisão do mantenedor (2026-12-05), depois de a paginação de pagamentos da fatura ser presumida igual à das outras listagens sem teste.
