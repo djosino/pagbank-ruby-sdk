@@ -12,17 +12,27 @@
 
 **Por quê**: no sandbox, a mesma chave e o mesmo corpo criaram dois planos e duas assinaturas, ambas com o mesmo `reference_id` (D-9). A premissa de que a chave basta vinha só da documentação.
 
-**Como aplicar**: a gem deriva a chave igual, mas o consumidor reconcilia antes de repetir uma escrita (README, "Idempotência"). Não escreva que a chave "evita" duplicidade; o que protege assinante, estorno e cancelamento é a regra de negócio do PagBank. Para assinatura, o caminho é `subscriptions.create_or_find` (regra abaixo).
+**Como aplicar**: a gem deriva a chave igual, mas o consumidor reconcilia antes de repetir uma escrita (README, "Idempotência"). Não escreva que a chave "evita" duplicidade; o que protege assinante, estorno e cancelamento é a regra de negócio do PagBank. Para assinatura e plano, o caminho é `create_or_find` (regras abaixo).
 
 **Como verificar**: revisão do PR confere `docs/PENDENCIAS-PAGBANK.md` (D-9); a prova no sandbox é registrada lá.
 
-### Repita a criação de assinatura só por `create_or_find`
+### Repita a criação de assinatura ou plano só por `create_or_find`
 
-**Por quê**: a mesma chave e o mesmo corpo criaram duas assinaturas no sandbox (D-9), e o `reference_id` não é único. Repetir `create` depois de `NetworkError`, `ServerError` ou `InvalidResponse` pode cobrar duas vezes (issue #51).
+**Por quê**: a mesma chave e o mesmo corpo criaram duas assinaturas e três planos no sandbox (D-9), e o `reference_id` não é único. Repetir `create` depois de `NetworkError`, `ServerError` ou `InvalidResponse` pode cobrar duas vezes (issue #51) ou deixar um plano repetido na conta, que não se exclui, só se inativa (issue #61).
 
 **Como aplicar**: reconcilie pela listagem **completa** do filtro `reference_id` (todas as páginas, conferida com o `total`), nunca por uma página de busca nem pela chave. O filtro casa por trecho: compare `reference_id` por igualdade exata na gem e nunca confie que ele devolve só o igual. `create_or_find` só cria com zero achadas, devolve a única do mesmo `customer.id` e levanta `AmbiguousSubscription` nos outros casos, sem `POST`. Lista parcial é `IncompleteListing` (nunca prova de ausência) e nenhuma requisição é repetida pela gem. Chamadas simultâneas com o mesmo `reference_id` (no sandbox, 4 threads criaram 4) e um possível atraso da listagem em produção (P-21) são risco que continua com o consumidor; não prometa o contrário na documentação.
 
-**Como verificar**: `spec/pagbank_sdk/resources/subscriptions_spec.rb`, grupo `#create_or_find`: um exemplo por proteção, inclusive o filtro em toda página e a igualdade exata com itens que só contêm o valor.
+Em planos vale o mesmo, com `plans.create_or_find`, `AmbiguousPlan` e o filtro de `GET /plans`.
+
+**Como verificar**: grupo `#create_or_find` de `spec/pagbank_sdk/resources/subscriptions_spec.rb` e de `plans_spec.rb`, na mesma pasta: um exemplo por proteção, inclusive o filtro em toda página e a igualdade exata com itens que só contêm o valor. `spec/conventions/reconciliation_spec.rb` exige os auxiliares de `Resources::Base` em todo `create_or_find`.
+
+### Confira o corpo do objeto achado antes de devolvê-lo como o pedido
+
+**Por quê**: o filtro casa por trecho e o `reference_id` não é único nem fixo (um `PUT` o move de um plano para outro; issue #61). Um plano achado com o mesmo `reference_id` e outro valor seria devolvido como "já criado", e a aplicação ligaria assinaturas ao preço errado. Em assinatura, a conferência é o `customer.id`.
+
+**Como aplicar**: todo `create_or_find` compara, além do `reference_id`, os campos que identificam o objeto e que a listagem traz (plano: `amount.value`, `interval.unit` e `interval.length`; assinatura: `customer.id`). Divergência levanta a subclasse de `AmbiguousMatch` do recurso, com `ids` e sem `POST`. Campo que um `PUT` muda sem trocar o objeto (`name`) fica fora. Valor omitido no payload é comparado com o padrão da página, marcado `[ASSUMPTION]`, nunca ignorado. Objeto achado em status final ou inativo (`CANCELED`, `INACTIVE`) também conta como existente: ignorá-lo faria a retentativa criar um duplicado.
+
+**Como verificar**: grupos "when the match is not the one asked for" de `subscriptions_spec.rb` e `plans_spec.rb`; `spec/conventions/reconciliation_spec.rb` exige que todo erro `Ambiguous*` seja um `AmbiguousMatch`.
 
 ### Não deixe o `read_timeout` padrão curto demais para uma escrita
 

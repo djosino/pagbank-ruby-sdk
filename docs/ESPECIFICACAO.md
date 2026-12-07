@@ -80,7 +80,8 @@ client = PagBankSDK::Client.new(
 
 | Método e caminho | Método Ruby | Idempotência | Observação |
 |---|---|---|---|
-| `POST /plans` | `plans.create(payload)` | opcional | `name` e `amount {value, currency}` obrigatórios; `reference_id` opcional e **não único**; repetir o `POST` duplica o plano, e a gem não reconcilia (D-9) |
+| `POST /plans` | `plans.create(payload)` | opcional | `name` e `amount {value, currency}` obrigatórios; `reference_id` opcional e **não único**; repetir o `POST` duplica o plano (D-9): para repetir, `plans.create_or_find` |
+| `GET /plans` + `POST /plans` | `plans.create_or_find(payload)` | opcional | lista os que o filtro `reference_id` devolve, todas as páginas (§7), e cria só se nenhum tiver o `reference_id`; devolve `PlanResult(plan, created?)`; veja abaixo |
 | `POST /customers` | `customers.create(payload)` | sim | `billing_info[].card.encrypted`; com `encrypted`, nenhum outro dado de cartão além do `security_code` (aceito no sandbox) |
 | `PUT /customers/{id}/billing_info` | `customers.update_billing_info(id, items)` | sim | corpo é o **array** |
 | `GET /customers` | `customers.each` / `.all` | não | `offset` (número da página), `limit`; chave `customers`, `result_set.total` |
@@ -131,6 +132,30 @@ Regras comuns:
   timeout em que o PagBank criou a assinatura, a listagem seguinte já a trazia (P-21,
   observado no sandbox; produção não testada). No hook, a listagem sai como `subscriptions.reconcile`.
 
+- `plans.create_or_find` é o caminho para repetir uma criação de plano que pode ter
+  acontecido (`NetworkError`, `ServerError`, `InvalidResponse` em `create`; D-9). Antes de
+  qualquer requisição exige no payload `reference_id` (String não vazia, até 65),
+  `amount.value` inteiro e, se presente, `interval` objeto (`InvalidInput`), além das
+  regras de chave de `create` (opcional; `ArgumentError`). Os caracteres do `reference_id`
+  não são conferidos: o `POST` recusa `.`, espaço e símbolos com 400 antes de criar, e o
+  filtro devolve vazio para eles, sem 400 (medição da issue #61). Depois pede
+  `GET /plans?reference_id=...`, todas as páginas (§7, com o `total` filtrado), e compara
+  `reference_id` por igualdade exata, com qualquer status (`INACTIVE` incluído; P-22):
+  - nenhum: `POST /plans` com a mesma chave (ou sem chave); `created?` verdadeiro;
+  - um, com o mesmo `amount.value` e o mesmo `interval.unit` e `interval.length`:
+    devolve o existente, `created?` falso, sem `POST`. `interval` omitido no payload, ou
+    sem `unit` ou `length`, vale `MONTH` e 1, os padrões da página `criar-plano`
+    (`[ASSUMPTION]`, P-24). `name` não é conferido (um `PUT` o muda);
+  - um com outro valor ou outro `interval` (ou sem eles), ou mais de um: `AmbiguousPlan`
+    (`ids`; a mensagem não traz `reference_id`), sem `POST`;
+  - listagem incompleta ou erro nela: o erro, sem `POST`; falha no `POST` sobe como em
+    `create`, e a gem não repete nenhuma requisição.
+  Os limites são os de `subscriptions.create_or_find`: chamadas simultâneas não são
+  protegidas (no sandbox, 4 threads criaram 4 planos) e produção não foi testada (P-21,
+  P-22). Plano sem `reference_id`, ou com ele trocado por `PUT`, não é achado. Assinatura
+  em plano `INACTIVE` dá 422 `inactivated_plan`: quem chama confere `plan.status`. No
+  hook, a listagem sai como `plans.reconcile`.
+
 - Payload é um `Hash` com os **nomes da API**, enviado como veio. A gem não renomeia campos.
   Payload de outro tipo (`items` que não é `Array`, na troca de cartão) levanta
   `ArgumentError` antes da requisição.
@@ -153,7 +178,7 @@ Regras comuns:
   valor na mensagem.
 - A doc de cancelamento e de estorno informa validade de 48 h: depois disso, não conte com
   a chave para evitar repetição. O erro `idempotency_key_in_use` (HTTP 409) é documentado
-  em outra API. **A chave não deduplica** no sandbox: `POST /plans` e `POST /subscriptions` criaram um segundo objeto com a mesma chave e o mesmo corpo (D-9); o `reference_id` também não é único. Quem repete uma escrita reconcilia antes; para assinatura, `subscriptions.create_or_find` (§5) faz isso. Chave explícita: só alfanumérico.
+  em outra API. **A chave não deduplica** no sandbox: `POST /plans` e `POST /subscriptions` criaram um segundo objeto com a mesma chave e o mesmo corpo (D-9); o `reference_id` também não é único. Quem repete uma escrita reconcilia antes; para plano e assinatura, `plans.create_or_find` e `subscriptions.create_or_find` (§5) fazem isso. Chave explícita: só alfanumérico.
 
 Vetores obrigatórios, com o namespace fictício `00000000-1111-4222-8333-444444444444`
 (o consumidor testa a equivalência com o namespace dele):
@@ -169,8 +194,9 @@ Troca de cartão usa três partes: id da assinatura, `CUST_...` e o cartão cifr
 
 ## 7. Paginação
 
-Vale para as listagens paginadas: `customers`, `subscriptions` e `subscriptions.invoices`
-(`invoices.payments` está no fim da seção). `all` (e os métodos que retornam Array) devolve a lista **inteira** ou
+Vale para as listagens paginadas: `customers`, `subscriptions`, `subscriptions.invoices` e
+a listagem interna de `plans.create_or_find` (chave `plans`; `offset` como número de página
+confirmado no sandbox, medição da issue #61). `invoices.payments` está no fim da seção. `all` (e os métodos que retornam Array) devolve a lista **inteira** ou
 levanta `IncompleteListing`; `each` é um Enumerator que levanta no mesmo ponto.
 
 1. `limit=100` fixo; `offset` é o **número da página** (0, 1, 2…), nunca a quantidade de
@@ -203,7 +229,7 @@ ausente vira `nil`. `#inspect` não mostra dado pessoal nem de cartão.
 
 | Classe | Leitores |
 |---|---|
-| `Plan` | `id` |
+| `Plan` | `id`, `reference_id`, `status`, `amount_cents` |
 | `Customer` | `id`, `reference_id`, `name`, `email`, `tax_id`, `phones`, `birth_date`, `address` |
 | `Subscription` | `id`, `reference_id`, `status`, `customer_id`, `next_invoice_at`, `created_at` |
 | `Invoice` | `id`, `status`, `amount_cents`, `occurrence`, `created_at` |
@@ -231,7 +257,9 @@ Status ficam como a String da API (constantes em `PagBankSDK::Status::Subscripti
 | `InvalidResponse` | 2xx ilegível ou sem o campo esperado (§4) |
 | `InvalidInput` | valor recusado pela gem antes da requisição (§12) |
 | `IncompleteListing` | proteções da §7 |
-| `AmbiguousSubscription` (`#ids`) | `create_or_find`: mais de uma assinatura com o `reference_id`, ou a única é de outro assinante (§5) |
+| `AmbiguousMatch` (`#ids`) | base de `AmbiguousSubscription` e `AmbiguousPlan`: `create_or_find` não sabe qual objeto existente é o pedido; nada foi criado |
+| `AmbiguousSubscription` (`#ids`) | `subscriptions.create_or_find`: mais de uma assinatura com o `reference_id`, ou a única é de outro assinante (§5) |
+| `AmbiguousPlan` (`#ids`) | `plans.create_or_find`: mais de um plano com o `reference_id`, ou o único tem outro `amount.value` ou `interval` (§5) |
 
 `Error#status`, `#body` (filtrado), `#errors` (de `error_messages[]`: `code`, `error`,
 `description`, `parameter_name`), `#fields` (cada `parameter_name` cortado no primeiro `.`

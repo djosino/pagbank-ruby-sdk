@@ -37,7 +37,7 @@ Rode `just ci` antes de abrir PR. Ruby >= 3.3.
 | `lib/pagbank_sdk/transport.rb` | caminho único de toda requisição |
 | `lib/pagbank_sdk/http.rb` | `net/http`: TLS, timeouts, sem retry |
 | `lib/pagbank_sdk/response_parser.rb` | status e corpo em valor ou erro |
-| `lib/pagbank_sdk/errors.rb` | hierarquia de erros, inclusive `AmbiguousSubscription` |
+| `lib/pagbank_sdk/errors.rb` | hierarquia de erros, inclusive `AmbiguousMatch` e as subclasses `AmbiguousSubscription` e `AmbiguousPlan` |
 | `lib/pagbank_sdk/filter.rb` | máscara de cartão e dado pessoal |
 | `lib/pagbank_sdk/instrumentation.rb` | chamada segura do `on_request` |
 | `lib/pagbank_sdk/idempotency_key.rb` | chave determinística e escolha entre partes e chave pronta |
@@ -45,10 +45,11 @@ Rode `just ci` antes de abrir PR. Ruby >= 3.3.
 | `lib/pagbank_sdk/pagination.rb` | listagem completa ou `IncompleteListing` |
 | `lib/pagbank_sdk/search_result.rb` | `SearchResult`: uma página de busca |
 | `lib/pagbank_sdk/subscription_result.rb` | `SubscriptionResult`: assinatura e `created?` de `create_or_find` |
+| `lib/pagbank_sdk/plan_result.rb` | `PlanResult`: plano e `created?` de `plans.create_or_find` |
 | `lib/pagbank_sdk/card.rb` | normalização do CVV |
 | `lib/pagbank_sdk/status.rb` | constantes de status |
-| `lib/pagbank_sdk/resources/base.rb` | base dos recursos: payload, CVV, chave de idempotência e listagem |
-| `lib/pagbank_sdk/resources/plans.rb` | `plans.create` |
+| `lib/pagbank_sdk/resources/base.rb` | base dos recursos: payload, CVV, chave de idempotência, listagem e `reference_id` de `create_or_find` |
+| `lib/pagbank_sdk/resources/plans.rb` | `plans.create` e `create_or_find` |
 | `lib/pagbank_sdk/resources/customers.rb` | `customers.create`, `update_billing_info`, `each`, `all` e `search` |
 | `lib/pagbank_sdk/resources/public_keys.rb` | `public_keys.fetch` e `create` |
 | `lib/pagbank_sdk/resources/subscriptions.rb` | `subscriptions.create`, `create_or_find`, `find`, `each`, `all`, `cancel` e `invoices` |

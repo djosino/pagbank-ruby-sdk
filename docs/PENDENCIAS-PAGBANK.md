@@ -33,9 +33,10 @@ O que não der para validar por requisição segue a documentação oficial.
 | P-14 | Conta PF | não suportada | a doc diz que a API é só para PJ (401/403) |
 | P-15 | `Content-Type` em `PUT` sem corpo | a gem não define; no Ruby 3.3 o `net/http` acrescenta `application/x-www-form-urlencoded` | se `public_keys.create` (W8) é aceito assim; o cancelamento foi aceito no sandbox (2026-12-05) |
 | P-16 | Pagamento no `subscription.initial` | lê `resource.current_invoice.payments[].status` | o exemplo da página de webhooks não traz `current_invoice`; confirmar o caminho em um payload real |
-| P-21 | Assinatura recém-criada na listagem | `subscriptions.create_or_find` presume que uma assinatura cuja criação deu erro aparece em `GET /subscriptions` com `reference_id` e `customer.id`; observado no sandbox (2026-12-06): depois de um timeout de leitura em que o servidor criou, a primeira listagem seguinte já a trazia | a página `listar-assinaturas` não fala de atraso; confirmar em produção |
-| P-22 | Filtro `reference_id` em `GET /subscriptions` e `GET /plans` | `subscriptions.create_or_find` usa o filtro, pagina e compara por igualdade exata na gem | a página descreve o parâmetro como "destinado a clientes que tiveram seus dados importados". Observado no sandbox (2026-12-06): vale para assinaturas e planos criados pela API, casa por trecho, diferencia caixa, devolve qualquer status e traz o `result_set.total` filtrado. Em planos, o filtro vazio deixa de fora os planos sem `reference_id` e valor com caractere recusado na criação volta vazio, sem 400 (medição da issue #61); confirmar em produção |
+| P-21 | Assinatura ou plano recém-criado na listagem | `subscriptions.create_or_find` e `plans.create_or_find` presumem que o objeto cuja criação deu erro aparece na listagem filtrada por `reference_id`; observado no sandbox (2026-12-06): depois de um timeout de leitura em que o servidor criou, a primeira listagem seguinte já o trazia, em assinaturas e em planos (medição da issue #61) | as páginas `listar-assinaturas` e `listar-planos` não falam de atraso; confirmar em produção |
+| P-22 | Filtro `reference_id` em `GET /subscriptions` e `GET /plans` | `subscriptions.create_or_find` e `plans.create_or_find` usam o filtro, paginam e comparam por igualdade exata na gem | a página descreve o parâmetro como "destinado a clientes que tiveram seus dados importados". Observado no sandbox (2026-12-06): vale para assinaturas e planos criados pela API, casa por trecho, diferencia caixa, devolve qualquer status e traz o `result_set.total` filtrado. Em planos, o filtro vazio deixa de fora os planos sem `reference_id` e valor com caractere recusado na criação volta vazio, sem 400 (medição da issue #61); confirmar em produção |
 | P-23 | `total` da busca com `q` | `customers.search` repassa o `result_set.total` como quantidade de achados: no sandbox (2026-12-06) veio filtrado, mas só com resultados de uma página | com o token do sandbox, um termo que case com mais registros que o `limit` (por exemplo `limit=2` e um trecho de nome comum a 3 ou mais assinantes sintéticos): o `total` deve ser igual à soma de `items` de todas as páginas (`offset` 0, 1... até a vazia) e menor que o `total` de `GET /customers` sem filtro. Se não for, `search` passa a devolver `nil`, como em D-8 |
+| P-24 | Padrão de `interval` em `POST /plans` | `plans.create_or_find` compara um payload sem `interval` (ou sem `unit` ou `length`) com `MONTH` e 1, os padrões da página [`criar-plano`](https://developer.pagbank.com.br/reference/criar-plano) (`[ASSUMPTION]`) | criar no sandbox um plano sem `interval` e conferir `interval.unit` e `interval.length` na resposta e na listagem. Padrão errado não duplica: o achado diverge e sai `AmbiguousPlan` |
 | P-20 | Campos de `GET /subscriptions/{id}` e de `GET /subscriptions` | lê `id`, `reference_id`, `status`, `customer.id`, `next_invoice_at`, `created_at`; chave `subscriptions` | `consultar-assinatura` e `listar-assinaturas` não têm schema de resposta nem paginação; nomes observados só no sandbox |
 
 ## Webhook na documentação (2026-12-05)
@@ -130,7 +131,7 @@ trecho e diferencia caixa, e devolve também `INACTIVE`. Os caracteres aceitos *
 os das assinaturas (medição da issue #61, abaixo). Com
 `read_timeout` curto o `POST` deu `NetworkError`, o servidor criou e o plano já aparecia
 na consulta seguinte. Plano sem `reference_id` não tem o que reconciliar (o `name` também
-repete). A gem não oferece proteção para planos (`ESPECIFICACAO.md` §5).
+repete). A gem reconcilia planos por `plans.create_or_find` (`ESPECIFICACAO.md` §5).
 
 ### Medição da issue #61: planos (sandbox, 2026-12-06)
 
@@ -220,6 +221,7 @@ Segue aberto, com o motivo:
 | P-10 (header), P-13, P-16 | notificação real em uma URL pública cadastrada |
 | P-1, P-5, P-20 | confirmação de produção (sandbox conferido: faturas e assinaturas com os campos lidos) |
 | P-14 | conta de pessoa física |
+| P-24 | escrita no sandbox (criar um plano sem `interval` e inativá-lo), com autorização do mantenedor |
 
 ## Observado no sandbox em 2026-12-05
 
