@@ -385,15 +385,31 @@ connect.challenge(context: {})   # => Data(:access_token, :challenge) já decifr
   [`ambientes-disponiveis`](https://developer.pagbank.com.br/docs/ambientes-disponiveis)
   põe em hosts `secure.*`;
   [`obter-access-token`](https://developer.pagbank.com.br/reference/obter-access-token)
-  documenta `/oauth2/token` sem `secure.`.
+  documenta `/oauth2/token` sem `secure.`. No sandbox (2026-12-07), a rota respondeu no
+  host geral, e `secure.*` encerrou a conexão no TLS sem certificado de cliente (P-11).
 - `POST /oauth2/token`, corpo `{ "grant_type": "challenge", "scope": "certificate.create" }`;
-  `X_CLIENT_ID` / `X_CLIENT_SECRET` só quando informados (P-11).
+  `X_CLIENT_ID` / `X_CLIENT_SECRET` só quando informados (P-11). No sandbox, o Bearer do
+  token da API é conferido (sem ele, 401 `41008`) e esse corpo passa pela validação: outro
+  `scope` (inclusive `create.certificate`) ou `grand_type` é 400 `41001`.
+- Pré-requisito do PagBank: a URL da chave pública cadastrada para a conta
+  ([guia](https://developer.pagbank.com.br/docs/connect-challenge)). Sem ela, 404
+  `41013 not_found_url`, levantado como `NotFound` com o código na mensagem (observado no
+  sandbox; [códigos](https://developer.pagbank.com.br/reference/codigos-de-erro-connect)).
+- Os campos da resposta (`access_token`, `challenge`) seguem a referência: nenhum challenge
+  foi emitido no sandbox ainda (P-11).
+- O uso do resultado é da aplicação: `POST /certificates` com o `access_token` como Bearer e
+  o challenge decifrado em `X_CHALLENGE`
+  ([referência](https://developer.pagbank.com.br/reference/criar-certificado-digital)). A
+  gem não cria certificado.
 - `client_id` e `client_secret`, quando não são `nil`, precisam ser String não vazia, sem
   espaço nem caractere de controle; senão `Connect.new` levanta `ArgumentError` com o nome
   do parâmetro. O formato é escolha da gem, não da documentação. Um não exige o outro.
 - Decifração RSA-OAEP com SHA-256 no hash **e** no MGF1:
   `key.decrypt(bytes, 'rsa_padding_mode' => 'oaep', 'rsa_oaep_md' => 'sha256', 'rsa_mgf1_md' => 'sha256')`.
-- O token vale 30 s: a gem não faz cache. `#inspect` do resultado não mostra os valores.
+- O token vale 30 s pelo guia e por
+  [`codigos-de-erro-certificado-digital`](https://developer.pagbank.com.br/reference/codigos-de-erro-certificado-digital)
+  (o exemplo da referência traz `expires_in` 300; não medido): a gem não faz cache.
+  `#inspect` do resultado não mostra os valores.
 - Erro de decifração vira `PagBankSDK::Error` sem o conteúdo.
 - `private_key` é um PEM sem senha ou `OpenSSL::PKey::RSA` com 2048 bits ou mais
   ([guia](https://developer.pagbank.com.br/docs/connect-challenge)); outra coisa é

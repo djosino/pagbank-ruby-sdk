@@ -13,7 +13,9 @@ module PagBankSDK
   class Connect
     # Fixed hosts of both environments, by maintainer decision (P-11). Do not switch
     # to secure.*: https://developer.pagbank.com.br/reference/obter-access-token
-    # documents /oauth2/token without it.
+    # documents /oauth2/token without it, and in the sandbox (2026-12-07) secure.*
+    # dropped the TLS connection without a client certificate while the general host
+    # served the route.
     HOSTS = {
       sandbox: 'https://sandbox.api.pagseguro.com',
       production: 'https://api.pagseguro.com',
@@ -93,10 +95,13 @@ module PagBankSDK
     end
 
     # The token is short lived, so nothing is cached: call it right before using it.
-    # [ASSUMPTION https://developer.pagbank.com.br/reference/obter-access-token] P-11:
-    # the API token goes as Bearer; how the result is sent in the next call is not
-    # documented.
-    # TODO: validate in the sandbox before 0.1.0 (docs/DEBITOS.md).
+    # Observed in the sandbox (2026-12-07, P-11): the API token is checked as Bearer and
+    # this body passes validation; any other scope, or `grand_type` as the guide spells
+    # it, is a 400. Without the public key URL registered for the account, the answer is
+    # 404 41013 not_found_url, raised as NotFound.
+    # [ASSUMPTION https://developer.pagbank.com.br/reference/obter-access-token] the
+    # response fields: no challenge was issued in the sandbox yet.
+    # TODO: read a real challenge response in the sandbox (docs/DEBITOS.md).
     def challenge(context: {})
       @transport.call(
         service: 'connect.challenge', method: 'POST',

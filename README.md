@@ -432,9 +432,17 @@ result = connect.challenge # => access_token e challenge decifrado
 ```
 
 O token dura pouco (o guia diz 30 segundos): use logo, a gem não faz cache. Guardar a chave
-privada e expor a rota da chave pública são responsabilidade da aplicação
-([guia](https://developer.pagbank.com.br/docs/connect-challenge)). O uso do resultado na
-chamada seguinte ainda não foi confirmado ([pendência P-11](docs/PENDENCIAS-PAGBANK.md)).
+privada, expor a rota da chave pública e cadastrar a URL dela no PagBank (no sandbox, por
+formulário; em produção, em Vendas > Integrações) são responsabilidade da aplicação
+([guia](https://developer.pagbank.com.br/docs/connect-challenge)). Sem a URL cadastrada
+para a conta, `challenge` levanta `PagBankSDK::NotFound` com `41013 not_found_url` na
+mensagem (observado no sandbox).
+
+A chamada seguinte é da aplicação: `POST /certificates` com `result.access_token` como
+Bearer e `result.challenge` no header `X_CHALLENGE`
+([referência](https://developer.pagbank.com.br/reference/criar-certificado-digital)).
+Criar um certificado invalida o anterior. Os campos da resposta e a validade real ainda não
+foram observados ([pendência P-11](docs/PENDENCIAS-PAGBANK.md)).
 
 Os hosts são fixos: `environment: :sandbox` usa `sandbox.api.pagseguro.com` e
 `:production` usa `api.pagseguro.com`; `base_url` sobrescreve.
@@ -484,7 +492,7 @@ Segue a documentação oficial, sem prova por requisição. Detalhes em
 | Chave pública | se `public_keys.create` rotaciona e é aceito sem corpo | P-8, P-15 |
 | Busca | teto de `limit` | P-3 |
 | Webhook | host de produção da chave; header e payload em notificação real | P-10, P-13, P-16 |
-| Connect | uso do token e do challenge, validade | P-11 |
+| Connect | campos da resposta com challenge emitido; validade real | P-11 |
 | Conta | a API é só para pessoa jurídica | P-14 |
 
 ## Desenvolvimento
