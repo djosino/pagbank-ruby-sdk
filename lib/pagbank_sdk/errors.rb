@@ -45,9 +45,10 @@ module PagBankSDK
   class InvalidInput < Error; end
   class IncompleteListing < Error; end
 
-  # `subscriptions.create_or_find` cannot tell which subscription is the one asked for:
-  # `ids` are the PagBank ids of the subscriptions that already carry the reference_id.
-  class AmbiguousSubscription < Error
+  # A `create_or_find` cannot tell which existing object is the one asked for: `ids` are
+  # the PagBank ids of the objects that already carry the reference_id. Nothing was
+  # created.
+  class AmbiguousMatch < Error
     attr_reader :ids
 
     def initialize(message = nil, ids: [])
@@ -55,4 +56,10 @@ module PagBankSDK
       @ids = ids.freeze
     end
   end
+
+  # From `subscriptions.create_or_find`.
+  class AmbiguousSubscription < AmbiguousMatch; end
+
+  # From `plans.create_or_find`.
+  class AmbiguousPlan < AmbiguousMatch; end
 end

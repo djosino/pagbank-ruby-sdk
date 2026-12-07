@@ -30,6 +30,16 @@ RSpec.describe PagBankSDK::Error do
     end
   end
 
+  # A rescue of AmbiguousSubscription written before AmbiguousMatch keeps working.
+  [PagBankSDK::AmbiguousSubscription, PagBankSDK::AmbiguousPlan].each do |klass|
+    it "makes #{klass} an AmbiguousMatch with frozen ids" do
+      error = klass.new('x', ids: ['PLAN_1'])
+
+      expect(error).to be_a(PagBankSDK::AmbiguousMatch).and be_a(described_class)
+      expect(error.ids).to eq(['PLAN_1']).and be_frozen
+    end
+  end
+
   it 'exposes error_messages and the fields they point at' do
     messages = [
       { code: '40002', error: 'invalid_parameter', description: 'must not be blank',

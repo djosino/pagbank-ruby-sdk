@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'json'
 require 'pagbank_sdk/errors'
 require 'pagbank_sdk/idempotency_key'
 require 'pagbank_sdk/pagination'
@@ -32,6 +33,35 @@ module PagBankSDK
       # A nil payload would send a write without a body.
       def check_payload(payload, type)
         raise ArgumentError, "payload must be a #{type}" unless payload.is_a?(type)
+      end
+
+      # The payload as the transport will send it, so that the keys are Strings whatever
+      # the caller used. Neither error quotes the payload.
+      def as_sent(payload)
+        JSON.parse(JSON.generate(payload))
+      rescue JSON::GeneratorError, JSON::ParserError, EncodingError
+        raise InvalidInput.new('payload cannot be encoded as JSON'), cause: nil
+      end
+
+      def filled?(value)
+        value.is_a?(String) && !value.strip.empty?
+      end
+
+      # The reference_id a `create_or_find` reconciles by. Without it nothing can be
+      # found again, so the method refuses before any request.
+      def reconciliation_reference(sent, maximum_length)
+        reference_id = sent['reference_id']
+        valid = filled?(reference_id) && reference_id.length <= maximum_length
+        return reference_id if valid
+
+        raise InvalidInput,
+          "reference_id must be a non-blank String of up to #{maximum_length} characters"
+      end
+
+      # The filter matches any reference_id that contains the value (P-22): the
+      # comparison that counts is this one, exact.
+      def exact_matches(listing, reference_id)
+        listing.to_a.select { |record| record.reference_id == reference_id }
       end
 
       def resolve_key(parts, key, **)

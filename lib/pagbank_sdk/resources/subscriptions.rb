@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require 'json'
 require 'pagbank_sdk/errors'
 require 'pagbank_sdk/records/invoice'
 require 'pagbank_sdk/records/subscription'
@@ -56,9 +55,10 @@ module PagBankSDK
         key = resolve_key(idempotency, idempotency_key)
         sent = as_sent(payload)
         check_cards(sent)
-        reference_id, customer_id = reconciliation_target(sent)
-        found = list('subscriptions.reconcile', context, filter: { reference_id: })
-                .to_a.select { |subscription| subscription.reference_id == reference_id }
+        reference_id = reconciliation_reference(sent, REFERENCE_ID_LENGTH)
+        customer_id = reconciliation_customer(sent)
+        listing = list('subscriptions.reconcile', context, filter: { reference_id: })
+        found = exact_matches(listing, reference_id)
         if found.empty?
           return SubscriptionResult.new(subscription: post(payload, key, context),
             created: true)
@@ -127,30 +127,12 @@ module PagBankSDK
         ))
       end
 
-      # The payload as the transport will send it, so that the keys are Strings whatever
-      # the caller used. Neither error quotes the payload.
-      def as_sent(payload)
-        JSON.parse(JSON.generate(payload))
-      rescue JSON::GeneratorError, JSON::ParserError, EncodingError
-        raise InvalidInput.new('payload cannot be encoded as JSON'), cause: nil
-      end
-
-      def reconciliation_target(sent)
-        reference_id = sent['reference_id']
+      def reconciliation_customer(sent)
         customer = sent['customer']
         customer_id = customer['id'] if customer.is_a?(Hash)
-        unless filled?(reference_id) && reference_id.length <= REFERENCE_ID_LENGTH
-          raise InvalidInput,
-            'reference_id must be a non-blank String of up to 65 characters'
-        end
-        raise InvalidInput, 'customer.id must be a non-blank String' unless
-          filled?(customer_id)
+        return customer_id if filled?(customer_id)
 
-        [reference_id, customer_id]
-      end
-
-      def filled?(value)
-        value.is_a?(String) && !value.strip.empty?
+        raise InvalidInput, 'customer.id must be a non-blank String'
       end
 
       # Only PagBank ids go in the error: neither the reference_id nor personal data.

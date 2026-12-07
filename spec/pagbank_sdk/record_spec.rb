@@ -17,7 +17,11 @@ RSpec.describe PagBankSDK::Record do
   created_at = '2022-06-09T10:28:20.525781-03:00'
 
   {
-    PagBankSDK::Plan => [{ 'id' => 'PLAN_1' }, { id: 'PLAN_1' }],
+    PagBankSDK::Plan => [
+      { 'id' => 'PLAN_1', 'reference_id' => 'plano-1', 'status' => 'INACTIVE',
+        'amount' => amount },
+      { id: 'PLAN_1', reference_id: 'plano-1', status: 'INACTIVE', amount_cents: 1000 },
+    ],
     PagBankSDK::Customer => [customer, customer.transform_keys(&:to_sym)],
     PagBankSDK::Subscription => [
       { 'id' => 'SUBS_1', 'reference_id' => 'ref', 'status' => 'OVERDUE',

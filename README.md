@@ -62,7 +62,8 @@ Um cliente não guarda estado e pode ser compartilhado entre threads.
 
 Escritas aceitam `idempotency:` (partes; a gem deriva a chave) **ou** `idempotency_key:`
 (chave pronta, só alfanumérica, até 200 caracteres; 64 no cancelamento). Uma das duas é
-obrigatória, exceto em `plans.create`. `public_keys.create` não aceita chave.
+obrigatória, exceto em `plans.create` e `plans.create_or_find`. `public_keys.create` não
+aceita chave.
 
 ```ruby
 PagBankSDK::IdempotencyKey.for(namespace_uuid, 'cancel', subscription_id) # 32 hex
@@ -75,7 +76,8 @@ mesmo corpo criou um segundo plano em `POST /plans` e uma segunda assinatura em
 `POST /subscriptions` (D-9). Em assinantes, estorno e cancelamento a repetição foi recusada
 por regra de negócio (`tax_id` repetido, já estornado, status final), não por a chave ser
 reconhecida. O `reference_id` também não é único. **Reconcilie antes de repetir uma
-escrita.**
+escrita.** Para planos e assinaturas, a gem reconcilia por `plans.create_or_find` e
+`subscriptions.create_or_find`.
 
 ## Erros
 
@@ -93,7 +95,9 @@ Todos descendem de `PagBankSDK::Error`, com `status`, `body` (filtrado), `errors
 | `InvalidResponse` | 2xx ilegível ou sem o campo esperado |
 | `InvalidInput` | valor recusado pela gem antes da requisição |
 | `IncompleteListing` | não dá para garantir que a lista está completa |
-| `AmbiguousSubscription` (`ids`) | `create_or_find` achou mais de uma assinatura com o `reference_id`, ou a única é de outro assinante |
+| `AmbiguousMatch` (`ids`) | base das duas abaixo: `create_or_find` não sabe qual objeto existente é o pedido; nada foi criado |
+| `AmbiguousSubscription` (`ids`) | `subscriptions.create_or_find` achou mais de uma assinatura com o `reference_id`, ou a única é de outro assinante |
+| `AmbiguousPlan` (`ids`) | `plans.create_or_find` achou mais de um plano com o `reference_id`, ou o único tem outro `amount.value` ou `interval` |
 
 Argumento de programação errado (id vazio, payload de outro tipo, chave ausente) levanta
 `ArgumentError`.
@@ -141,6 +145,49 @@ client.customers.update_billing_info( # o segundo argumento é o Array
 - Recusa levanta `PagBankSDK::ValidationError`; `error.fields` traz os campos recusados
   (`address`, `phones`...), para a aplicação montar a mensagem.
 - Qualquer 2xx na troca de cartão é sucesso; o `Customer` retornado pode vir vazio.
+
+### Repetir a criação de um plano
+
+`plans.create` também pode duplicar: no sandbox, a mesma chave e o mesmo corpo criaram três
+planos, e plano não se exclui, só se inativa (D-9). Depois de `NetworkError`, `ServerError`
+ou `InvalidResponse`, **não repita `create`**: use `create_or_find`.
+
+```ruby
+payload = { reference_id: 'plano-mensal', name: 'Mensal',
+            amount: { value: 4990, currency: 'BRL' },
+            interval: { unit: 'MONTH', length: 1 } }
+
+begin
+  plan = client.plans.create(payload)
+rescue PagBankSDK::NetworkError, PagBankSDK::ServerError, PagBankSDK::InvalidResponse
+  result = client.plans.create_or_find(payload)
+  plan = result.plan
+  result.created? # false: já existia e nada foi enviado
+  plan.status     # confira: um plano INACTIVE também é devolvido
+end
+```
+
+- `create_or_find` exige `reference_id` (String não vazia, até 65 caracteres) e
+  `amount.value` inteiro no payload. Pede os planos filtrados por `reference_id` (todas as
+  páginas) e compara o `reference_id` por igualdade exata, com qualquer status: o filtro
+  casa por **trecho** e diferencia maiúsculas.
+- Nenhum achado: cria, com a mesma chave (se houver). Um, com o mesmo `amount.value` e o
+  mesmo `interval` (`unit` e `length`): devolve o existente com `created?` falso, sem
+  `POST`. Um com outro valor ou outro `interval`, ou mais de um:
+  `PagBankSDK::AmbiguousPlan` (`error.ids`), sem `POST`. O `name` não é conferido.
+- `interval` omitido, ou sem `unit` ou `length`, é comparado com `MONTH` e 1, os padrões da
+  página `criar-plano` (P-24, ainda não conferido no sandbox).
+- **Plano `INACTIVE` conta como existente**: assinatura nele dá 422 `inactivated_plan`.
+  Reative com `PUT /plans/{id}` (`status: ACTIVE`; a gem ainda não tem esse método) ou use
+  outro `reference_id`.
+- O `POST /plans` aceita só letras, dígitos, `-` e `_` no `reference_id` (diferente das
+  assinaturas, recusa `.`). A gem não confere: com outro caractere, o filtro volta vazio e
+  o `POST` levanta `ValidationError` sem criar.
+- Plano sem `reference_id`, ou cujo `reference_id` foi trocado por `PUT`, não é achado.
+- Valem os mesmos limites das assinaturas (abaixo): listagem incompleta levanta
+  `IncompleteListing` sem criar, a gem não repete requisição, **chamadas simultâneas** com o
+  mesmo `reference_id` podem criar duas vezes (no sandbox, 4 threads criaram 4 planos) e
+  produção não foi testada (P-21, P-22).
 
 ## Listar e buscar assinantes
 

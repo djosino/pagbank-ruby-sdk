@@ -22,6 +22,15 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões em
   Não protege chamadas simultâneas (no sandbox, 4 threads com o mesmo `reference_id` e a
   mesma chave criaram 4 assinaturas). Validado no sandbox: depois de um timeout em que o
   servidor criou a assinatura, a listagem seguinte já a trazia (P-21); produção não testada.
+- `client.plans.create_or_find`: repetir `plans.create` depois de falha podia duplicar o
+  plano (D-9; no sandbox, a mesma chave e o mesmo corpo criaram três planos). O método lista
+  os planos do filtro `reference_id` (todas as páginas), compara o `reference_id` por
+  igualdade exata e só cria se nenhum for igual; devolve `PlanResult` (`plan`, `created?`).
+  Um achado, inclusive `INACTIVE`, só é devolvido com o mesmo `amount.value` e o mesmo
+  `interval` (omitido vale `MONTH` e 1, padrões da página; P-24); com outro valor ou mais de
+  um, levanta `AmbiguousPlan` sem `POST`. Exige `reference_id` (até 65) e `amount.value`
+  inteiro. Mesmos limites das assinaturas: chamadas simultâneas não são protegidas e
+  produção não foi testada (issue #61).
 
 - `Connect`: `client_id` e `client_secret` inválidos (vazios, com espaço ou quebra de linha,
   não String) levantam `ArgumentError` em `new`.
@@ -35,6 +44,10 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões em
   conteúdo, em vez de `JSON::ParserError` com trecho do corpo.
 
 ### Alterado
+
+- Erros: `AmbiguousMatch` é a nova base de `AmbiguousSubscription` e `AmbiguousPlan`, com
+  `ids`. Quem captura `AmbiguousSubscription` não precisa mudar nada.
+- `Plan` ganha os leitores `reference_id`, `status` e `amount_cents` (`amount.value`).
 
 - `Client`: o `read_timeout` padrão passa de 10 s para 30 s. No sandbox, uma criação de
   assinante com cartão terminou em `NetworkError` (`Net::ReadTimeout`) com 10 s e o
