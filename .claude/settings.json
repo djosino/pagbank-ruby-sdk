@@ -24,7 +24,8 @@
       "Bash(just audit)",
       "Bash(just build)",
       "Bash(just ci)",
-      "Bash(just)"
+      "Bash(just)",
+      "Bash(curl:*developer.pagbank.com.br*)"
     ],
     "deny": [
       "Bash(git push origin main:*)",

@@ -14,3 +14,4 @@ skills-lock.json
 *.pem
 *.key
 credentials*
+.gstack/
