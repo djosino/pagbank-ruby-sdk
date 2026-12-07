@@ -2,7 +2,8 @@
 
 Consultadas em 2026-12-05; `ambientes-disponiveis` e `criptografia-e-chave-publica`
 relidas em 2026-12-06 (P-1). `criar-plano`, `listar-planos`, `inativar-plano` e
-`alterar-plano` lidas em 2026-12-06 (issue #61). Índice completo: <https://developer.pagbank.com.br/llms.txt>.
+`alterar-plano` lidas em 2026-12-06 (issue #61). `codigos-de-erros-assinaturas`,
+`criar-assinatura` e `inativar-plano` relidas em 2026-12-06 (issue #66). Índice completo: <https://developer.pagbank.com.br/llms.txt>.
 
 ## Guias
 

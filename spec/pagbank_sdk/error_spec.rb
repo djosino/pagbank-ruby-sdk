@@ -13,8 +13,9 @@ RSpec.describe PagBankSDK::Error do
     400 => PagBankSDK::ValidationError, 406 => PagBankSDK::ValidationError,
     415 => PagBankSDK::ValidationError, 401 => PagBankSDK::Unauthorized,
     403 => PagBankSDK::Unauthorized, 404 => PagBankSDK::NotFound,
-    409 => PagBankSDK::Conflict, 500 => PagBankSDK::ServerError,
-    503 => PagBankSDK::ServerError, 302 => described_class, 422 => described_class
+    409 => PagBankSDK::Conflict, 422 => PagBankSDK::Unprocessable,
+    500 => PagBankSDK::ServerError, 503 => PagBankSDK::ServerError,
+    302 => described_class, 418 => described_class
   }.each do |status, klass|
     it "raises #{klass} for #{status}" do
       expect(failure(status, '{}')).to have_attributes(class: klass, status:)
@@ -23,7 +24,7 @@ RSpec.describe PagBankSDK::Error do
 
   [
     PagBankSDK::NetworkError, PagBankSDK::InvalidResponse, PagBankSDK::InvalidInput,
-    PagBankSDK::IncompleteListing
+    PagBankSDK::IncompleteListing, PagBankSDK::Unprocessable
   ].each do |klass|
     it "makes #{klass} a PagBankSDK::Error" do
       expect(klass.new('x')).to be_a(described_class)

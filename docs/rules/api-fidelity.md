@@ -41,6 +41,25 @@ data de cada fato.
 **Como verificar**: revisão do PR confere que cada fato novo em `PENDENCIAS-PAGBANK.md`
 cita o endpoint em que foi medido e que o plano de testes isola as variantes.
 
+### Dê classe própria a todo status de erro observado e documente-a no mesmo PR
+
+**Por quê**: o 422 `inactivated_plan` de `POST /subscriptions` (medição da issue #61) não
+estava no `STATUS_ERRORS` e caía na base `Error`, sem aviso: quem chama não separava uma
+recusa definitiva de erro de rede ou de servidor, que numa escrita querem dizer "resultado
+desconhecido" (issue #66). A página `codigos-de-erros-assinaturas` não cita o 422.
+
+**Como aplicar**: status de erro registrado em `docs/PENDENCIAS-PAGBANK.md` e ausente do
+`ResponseParser::STATUS_ERRORS` ganha subclasse de `Error` e linha nas tabelas de erros da
+§8 de `docs/ESPECIFICACAO.md` e do README, com `CHANGELOG.md` em "Alterado" (muda a classe
+levantada). A classe vale para o status em todo endpoint (o parser não conhece o endpoint),
+mas o que ele garante ("nada criado") só é escrito para o endpoint medido. Recusa sem
+`parameter_name` não reaproveita `ValidationError`, que quem chama usa para erro de campo.
+
+**Como verificar**: `spec/conventions/errors_spec.rb` exige cada classe de erro e cada
+status do `STATUS_ERRORS` nas duas tabelas, na linha da própria classe, e recusa status
+listado que o parser não mapeia; `spec/pagbank_sdk/error_spec.rb` fixa o mapa. Status visto
+no sandbox e esquecido no mapa é revisão do PR.
+
 ### Fixe host de ambiente só com página oficial e decisão registrada
 
 **Por quê**: `ambientes-disponiveis` não lista Assinaturas; o host de produção

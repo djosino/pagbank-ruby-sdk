@@ -13,7 +13,8 @@ module PagBankSDK
       400 => ValidationError, 406 => ValidationError, 415 => ValidationError,
       401 => Unauthorized, 403 => Unauthorized,
       404 => NotFound,
-      409 => Conflict
+      409 => Conflict,
+      422 => Unprocessable
     }.freeze
 
     ERROR_KEYS = %w[code error description parameter_name].freeze

@@ -36,6 +36,11 @@ module PagBankSDK
   class NotFound < Error; end
   class Conflict < Error; end
 
+  # 422, not on codigos-de-erros-assinaturas. Observed only on POST /subscriptions with
+  # an INACTIVE plan (`inactivated_plan`, nothing created; D-11 in
+  # docs/PENDENCIAS-PAGBANK.md). Not a ValidationError: no `parameter_name`, no field.
+  class Unprocessable < Error; end
+
   # After a write, the outcome is unknown.
   class ServerError < Error; end
 

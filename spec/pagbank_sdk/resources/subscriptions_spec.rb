@@ -64,6 +64,54 @@ RSpec.describe PagBankSDK::Resources::Subscriptions do
       expect(entries.inspect).not_to include('047')
     end
 
+    # Observed in the sandbox (2026-12-06, issue #61): an INACTIVE plan answers 422, not
+    # documented on codigos-de-erros-assinaturas, and nothing is created.
+    context 'when the plan is INACTIVE' do
+      let(:description) do
+        'Its plan has been inactivated. Please check other plans in use.'
+      end
+      let(:refusal) do
+        '{"error_messages":[{"error":"inactivated_plan","description":' \
+          '"Its plan has been inactivated. Please check other plans in use.",' \
+          '"parameter_name":null}]}'
+      end
+
+      before { stub_request(:post, base).to_return(status: 422, body: refusal) }
+
+      it 'raises Unprocessable with the filtered body and errors, and no fields' do
+        error = capture_error { create }
+
+        expect(error).to be_an_instance_of(PagBankSDK::Unprocessable)
+        expect(error).to have_attributes(
+          status: 422, fields: [],
+          message: "PagBank request failed (HTTP 422); #{description}"
+        )
+        expect(error.errors).to eq([{
+          'code' => nil, 'error' => 'inactivated_plan', 'parameter_name' => nil,
+          'description' => description
+        }])
+        expect(error.body).to eq(JSON.parse(refusal))
+      end
+
+      it 'stays out of ValidationError and inside PagBankSDK::Error' do
+        expect { create }.to raise_error(PagBankSDK::Error) { |error|
+          expect(error).not_to be_a(PagBankSDK::ValidationError)
+        }
+      end
+
+      it 'reports the refusal to the hook once, without the CVV or the token' do
+        error = capture_error { create }
+
+        expect(entries.size).to eq(1)
+        expect(entries.last).to include(
+          service: 'subscriptions.create', response_status: 422,
+          response_body: JSON.parse(refusal), error_message: error.message
+        )
+        expect([entries, error.message, error.body, error.errors].inspect)
+          .not_to match(/047|fictitious-token/)
+      end
+    end
+
     ['', '{}', 'ok', '{"id":""}'].each do |body|
       it "raises InvalidResponse for a 2xx without id: #{body.inspect}" do
         stub_request(:post, base).to_return(status: 200, body:)
@@ -140,6 +188,18 @@ RSpec.describe PagBankSDK::Resources::Subscriptions do
           .to have_been_requested.once
         expect(entries.map { |entry| [entry[:service], entry[:method]] })
           .to eq([['subscriptions.reconcile', 'GET'], ['subscriptions.create', 'POST']])
+      end
+
+      # Issue #66: an INACTIVE plan is a refusal, so the POST is not repeated.
+      it 'raises Unprocessable once when the plan is INACTIVE' do
+        stub_listing([])
+        stub = stub_create(status: 422,
+          body: '{"error_messages":[{"error":"inactivated_plan","parameter_name":null}]}')
+
+        expect { create_or_find }.to raise_error(PagBankSDK::Unprocessable) { |error|
+          expect(error.errors.map { |m| m['error'] }).to eq(['inactivated_plan'])
+        }
+        expect(stub).to have_been_requested.once
       end
 
       # The PagBank filter matches any reference_id that contains the value (P-22).
