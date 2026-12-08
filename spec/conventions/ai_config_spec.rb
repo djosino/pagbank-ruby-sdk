@@ -12,7 +12,7 @@ RSpec.describe 'AI assistance configuration' do
     required = [
       'Bash(git push origin main:*)', 'Bash(git push --force:*)',
       'Bash(git reset --hard:*)', 'Bash(rm -rf:*)', 'Bash(*--no-verify*)',
-      'Bash(curl:*)', 'Bash(wget:*)', 'Read(./.env)', 'Read(./.env.*)',
+      'Bash(wget:*)', 'Read(./.env)', 'Read(./.env.*)',
       'Read(./**/*.pem)', 'Read(./**/*.key)', 'Read(./**/credentials*)',
       'Bash(git push origin HEAD:main:*)', 'Bash(git commit -n:*)',
       'Bash(git config *core.hooksPath *)', 'Bash(*gem push*)',
@@ -21,6 +21,13 @@ RSpec.describe 'AI assistance configuration' do
     ]
 
     expect(permissions.fetch('deny')).to include(*required)
+  end
+
+  it 'allows curl only to the PagBank documentation host' do
+    curl_rules = permissions.fetch('allow').grep(/curl/)
+
+    expect(curl_rules).to all(include('developer.pagbank.com.br'))
+    expect(permissions.fetch('allow')).not_to include('Bash(curl:*)', 'Bash(curl *)')
   end
 
   it 'does not allow running arbitrary commands through bundle or just' do
