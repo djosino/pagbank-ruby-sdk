@@ -5,7 +5,10 @@ relidas em 2026-12-06 (P-1). `criar-plano`, `listar-planos`, `inativar-plano` e
 `alterar-plano` lidas em 2026-12-06 (issue #61). `codigos-de-erros-assinaturas`,
 `criar-assinatura` e `inativar-plano` relidas em 2026-12-06 (issue #66).
 `validacao-de-autenticidade`, `consultar-chave-publica`, `webhooks-assinaturas` e as páginas
-de chave pública de Assinaturas lidas em 2026-12-06 (issue #54). Índice completo: <https://developer.pagbank.com.br/llms.txt>.
+de chave pública de Assinaturas lidas em 2026-12-06 (issue #54). Todas as páginas da
+tabela abaixo e os guias `connect-challenge`, `ambientes-disponiveis`,
+`criptografia-e-chave-publica` e `pagamentos-recorrentes` relidas em 2026-12-07 (`/sync-spec`):
+nenhuma atualizada depois de 2026-11-05. Índice completo: <https://developer.pagbank.com.br/llms.txt>.
 
 ## Guias
 
