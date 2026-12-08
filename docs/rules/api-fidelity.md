@@ -36,6 +36,27 @@ tabela das variantes em `docs/PENDENCIAS-PAGBANK.md`.
 path, without a query"); revisão do PR confere que todo 403 registrado em
 `PENDENCIAS-PAGBANK.md` traz o `x-amzn-errortype` e a resposta sem `Authorization`.
 
+### Leia o código do erro antes de mexer na forma da requisição
+
+**Por quê**: no sandbox, `POST /oauth2/token` do Connect respondeu 404 com qualquer
+combinação de headers, o que parecia rota ou host errado. O corpo trazia `41013
+not_found_url`, que a página de códigos explica: a URL da chave pública não está cadastrada
+para a conta. Mudar um campo do corpo por vez provou que a forma da gem estava certa:
+`scope` e `grant_type` errados davam 400 `41001` antes do 41013 (issue #55, 2026-12-07).
+
+**Como aplicar**: 4xx com `error_messages[].code` vem da aplicação, não do gateway: a rota
+existe. Procure o código na página de códigos de erro da API antes de trocar host, caminho
+ou corpo. Quando o sucesso depende de cadastro fora da gem, confirme a forma pela ordem dos
+erros: varie um campo do corpo por vez e veja se o erro passa a ser de validação
+(`parameter_name`). Registre código, significado e página em `docs/PENDENCIAS-PAGBANK.md`.
+Script de medição imprime o corpo de erro inteiro, que não traz segredo, e os nomes dos
+headers por `response.to_hash.keys` (`each_header.map(&:first)` chama `first` na String do
+nome e esconde a resposta atrás de um `NoMethodError`).
+
+**Como verificar**: `spec/pagbank_sdk/connect_spec.rb` ("keeps the code of a public key URL
+not registered for the account in the error"); revisão do PR confere que todo 4xx
+registrado em `PENDENCIAS-PAGBANK.md` traz o código e a página que o explica.
+
 ### Na dúvida não validada por requisição, siga a documentação oficial
 
 **Por quê**: decisão do mantenedor (2026-12-05), depois de a paginação de pagamentos da fatura ser presumida igual à das outras listagens sem teste.

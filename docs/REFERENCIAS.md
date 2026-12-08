@@ -5,7 +5,10 @@ relidas em 2026-12-06 (P-1). `criar-plano`, `listar-planos`, `inativar-plano` e
 `alterar-plano` lidas em 2026-12-06 (issue #61). `codigos-de-erros-assinaturas`,
 `criar-assinatura` e `inativar-plano` relidas em 2026-12-06 (issue #66).
 `validacao-de-autenticidade`, `consultar-chave-publica`, `webhooks-assinaturas` e as páginas
-de chave pública de Assinaturas lidas em 2026-12-06 (issue #54). Todas as páginas da
+de chave pública de Assinaturas lidas em 2026-12-06 (issue #54). `connect-challenge`,
+`obter-access-token` e `ambientes-disponiveis` relidas, e `connect`, `criar-aplicacao`,
+`certificado-digital`, `criar-certificado-digital`, `codigos-de-erro-connect` e
+`codigos-de-erro-certificado-digital` lidas em 2026-12-07 (issue #55). Todas as páginas da
 tabela abaixo e os guias `connect-challenge`, `ambientes-disponiveis`,
 `criptografia-e-chave-publica` e `pagamentos-recorrentes` relidas em 2026-12-07 (`/sync-spec`):
 nenhuma atualizada depois de 2026-11-05. Índice completo: <https://developer.pagbank.com.br/llms.txt>.
@@ -15,7 +18,7 @@ nenhuma atualizada depois de 2026-11-05. Índice completo: <https://developer.pa
 - [Pagamentos Recorrentes](https://developer.pagbank.com.br/docs/pagamentos-recorrentes)
 - [Assinaturas](https://developer.pagbank.com.br/docs/assinaturas) · [Planos](https://developer.pagbank.com.br/docs/planos) · [Assinantes](https://developer.pagbank.com.br/docs/assinantes)
 - [Chaves públicas e de idempotência](https://developer.pagbank.com.br/docs/chaves-publicas-e-de-idempotencia)
-- [Connect challenge](https://developer.pagbank.com.br/docs/connect-challenge)
+- [Connect](https://developer.pagbank.com.br/docs/connect) · [Connect challenge](https://developer.pagbank.com.br/docs/connect-challenge) · [Certificado digital](https://developer.pagbank.com.br/docs/certificado-digital)
 - [Ambientes disponíveis](https://developer.pagbank.com.br/docs/ambientes-disponiveis)
 - [Criptografia e chave pública](https://developer.pagbank.com.br/docs/criptografia-e-chave-publica)
 
@@ -24,6 +27,10 @@ nenhuma atualizada depois de 2026-11-05. Índice completo: <https://developer.pa
 | Assunto | Página |
 |---|---|
 | Access token (Connect) | [obter-access-token](https://developer.pagbank.com.br/reference/obter-access-token) |
+| Criar aplicação (Connect) | [criar-aplicacao](https://developer.pagbank.com.br/reference/criar-aplicacao) |
+| Códigos de erro (Connect) | [codigos-de-erro-connect](https://developer.pagbank.com.br/reference/codigos-de-erro-connect) |
+| Criar certificado digital | [criar-certificado-digital](https://developer.pagbank.com.br/reference/criar-certificado-digital) |
+| Códigos de erro (certificado digital) | [codigos-de-erro-certificado-digital](https://developer.pagbank.com.br/reference/codigos-de-erro-certificado-digital) |
 | Criar chave pública | [criar-chave-publica-pagamento-recorrente](https://developer.pagbank.com.br/reference/criar-chave-publica-pagamento-recorrente) |
 | Consultar chave pública | [consultar-chave-publica-pagamento-recorrente](https://developer.pagbank.com.br/reference/consultar-chave-publica-pagamento-recorrente) |
 | Criar plano | [criar-plano](https://developer.pagbank.com.br/reference/criar-plano) |
