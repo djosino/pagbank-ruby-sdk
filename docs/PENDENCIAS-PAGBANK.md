@@ -52,6 +52,26 @@ sem requisição (P-10):
   renovação.
 - Pede confirmar a URL de produção do endpoint de chaves.
 
+## URL de notificação na documentação (2026-12-08, issue #58)
+
+Leitura, sem requisição. `webhooks-assinaturas` (atualizada em 2026-08-26) e
+`validacao-de-autenticidade` (2026-09-15) não mudaram desde 2026-12-06: o exemplo segue sem
+`current_invoice` (P-16), nenhuma das duas documenta os headers da entrega, a retentativa, o
+status esperado nem a cobrança negada (P-13).
+
+- A URL se cadastra por API, no host de Assinaturas:
+  [`consultar-preferencias-notificacoes`](https://developer.pagbank.com.br/devpagbank/reference/consultar-preferencias-notificacoes)
+  (`GET /preferences/notifications`, resposta sem schema, exemplo `{}`) e
+  [`alterar-preferencias-notificacoes`](https://developer.pagbank.com.br/devpagbank/reference/alterar-preferencias-notificacoes)
+  (`PUT`, corpo `urls`, array de String, e `email.merchant.enabled`,
+  `email.customer.enabled`; nada obrigatório). Só o host de sandbox aparece. A gem não
+  oferece o cadastro.
+- As páginas divergem: o `PUT` diz que "as notificações serão enviadas apenas para a última
+  URL informada"; `webhooks-assinaturas` manda cadastrar "um ou mais URLs".
+- Em `validacao-de-autenticidade`, os colchetes de `x-payload-signature = [a, b]` são
+  notação: o exemplo em Node separa o header por vírgula e apara, como a gem. O formato
+  real com duas assinaturas não foi observado.
+
 ## Chave do webhook no sandbox (2026-12-06, issue #54)
 
 As páginas divergem na rota: [`validacao-de-autenticidade`](https://developer.pagbank.com.br/reference/validacao-de-autenticidade)
