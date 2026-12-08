@@ -24,6 +24,15 @@ RSpec.describe PagBankSDK::Webhook::Signature do
     expect(valid?(body.b)).to be(true)
   end
 
+  # Observed in the sandbox on 2026-12-08 (issue #58): one Base64 signature, no comma,
+  # over the compact body as delivered, with the key of GET /public-keys/webhook.
+  it 'accepts the observed form: a single signature over a delivered body' do
+    path = RepoRoot.fixture('webhook', 'subscription_initial_approved.json')
+    delivered = JSON.generate(JSON.parse(File.read(path))).b
+
+    expect(valid?(delivered, sign(pair, delivered))).to be(true)
+  end
+
   it 'rejects a body changed by a re-serialization' do
     expect(valid?(JSON.generate(JSON.parse(body)))).to be(false)
   end

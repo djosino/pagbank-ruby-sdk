@@ -57,6 +57,27 @@ nome e esconde a resposta atrás de um `NoMethodError`).
 not registered for the account in the error"); revisão do PR confere que todo 4xx
 registrado em `PENDENCIAS-PAGBANK.md` traz o código e a página que o explica.
 
+### Meça webhook com notificação real e receptor próprio, não pelo exemplo da página
+
+**Por quê**: o exemplo de `webhooks-assinaturas` tem `env` `"qa"`, `links` no topo e
+nenhum `current_invoice`; o sandbox mandou `"sandbox"`, `links` só em `resource`, `date` no
+topo de `customer.billing_info.updated` e o pagamento em `current_invoice.payments` (issue
+#58, 2026-12-08). Leitor escrito pelo exemplo (P-16) passou meses como `[ASSUMPTION]`.
+
+**Como aplicar**: o receptor da medição (fora do repositório) guarda o corpo cru e os
+headers e confere a assinatura com a própria gem antes de qualquer parse; imprime nomes de
+header e a árvore de chaves com tipos, nunca nome, e-mail, cartão ou URL. A URL de
+notificação se cadastra por `PUT /preferences/notifications`: leia e salve a original com o
+`GET` antes e restaure no fim. No sandbox, o cartão de teste vai com o número puro em
+`billing_info.card` (exemplo de `criar-assinatura`), sem cifrar no navegador. Escolha o
+cartão de teste pelo comportamento em D0 e DN na página de testes (há cartão que aprova a
+primeira cobrança e nega a recorrência). Registre o tempo e a ordem das entregas: elas não
+seguem a ordem dos eventos.
+
+**Como verificar**: `spec/pagbank_sdk/webhook_spec.rb` ("observed sandbox notifications")
+lê as fixtures de `spec/fixtures/webhook/`; revisão do PR confere que todo leitor de
+webhook novo cita uma fixture observada ou está marcado `[ASSUMPTION]`.
+
 ### Na dúvida não validada por requisição, siga a documentação oficial
 
 **Por quê**: decisão do mantenedor (2026-12-05), depois de a paginação de pagamentos da fatura ser presumida igual à das outras listagens sem teste.

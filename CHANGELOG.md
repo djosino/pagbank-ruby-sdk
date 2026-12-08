@@ -50,6 +50,11 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões em
 
 ### Alterado
 
+- `Webhook::Event#initial_payment_approved?` deixa de ser `[ASSUMPTION]`: o caminho
+  `resource.current_invoice.payments[].status`, ausente do exemplo da documentação, veio
+  em notificação real do sandbox, `APPROVED` com `ACTIVE` e `DENIED` com `OVERDUE` (P-16,
+  issue #58). O `x-payload-signature` chegou em todas as notificações de Assinaturas, com
+  uma assinatura válida para `Webhook.valid_signature?` (P-10). Sem mudança de código.
 - Erros: `AmbiguousMatch` é a nova base de `AmbiguousSubscription` e `AmbiguousPlan`, com
   `ids`. Quem captura `AmbiguousSubscription` não precisa mudar nada.
 - `Plan` ganha os leitores `reference_id`, `status` e `amount_cents` (`amount.value`).

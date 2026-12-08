@@ -1,0 +1,59 @@
+{
+  "env": "sandbox",
+  "event": "plan.created",
+  "resource": {
+    "amount": {
+      "currency": "BRL",
+      "value": 500
+    },
+    "created_at": "2026-12-08T13:28:19.394-03:00",
+    "id": "PLAN_00000000-0000-0000-0000-000000000001",
+    "interval": {
+      "length": 1,
+      "unit": "DAY"
+    },
+    "links": [
+      {
+        "href": "http://sandbox.api.assinaturas.pagseguro.com/plans/PLAN_00000000-0000-0000-0000-000000000001",
+        "media": "application/json",
+        "rel": "SELF",
+        "type": "GET"
+      },
+      {
+        "href": "http://sandbox.api.assinaturas.pagseguro.com/plans",
+        "media": "application/json",
+        "rel": "SELF",
+        "type": "GET"
+      },
+      {
+        "href": "http://sandbox.api.assinaturas.pagseguro.com/plans/PLAN_00000000-0000-0000-0000-000000000001/activate",
+        "media": "application/json",
+        "rel": "SELF",
+        "type": "PUT"
+      },
+      {
+        "href": "http://sandbox.api.assinaturas.pagseguro.com/plans/PLAN_00000000-0000-0000-0000-000000000001/inactivate",
+        "media": "application/json",
+        "rel": "SELF",
+        "type": "PUT"
+      },
+      {
+        "href": "http://sandbox.api.assinaturas.pagseguro.com/plans/PLAN_00000000-0000-0000-0000-000000000001",
+        "media": "application/json",
+        "rel": "SELF",
+        "type": "PUT"
+      }
+    ],
+    "name": "Plano ficticio",
+    "payment_method": [
+      "CREDIT_CARD"
+    ],
+    "reference_id": "plano-ficticio",
+    "status": "ACTIVE",
+    "trial": {
+      "days": 0,
+      "enabled": false,
+      "hold_setup_fee": false
+    }
+  }
+}

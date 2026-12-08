@@ -399,9 +399,11 @@ end
   erro de autenticação.
 - Se não houver chave em cache e a busca falhar, o erro sobe: a notificação não é
   processada.
-- **O header ainda não foi observado em notificações de Assinaturas (P-10).** Confirme no
-  seu ambiente antes de recusar notificações com base nele, e proteja a rota também com
-  HTTP Basic.
+- No sandbox (2026-12-08), toda notificação de Assinaturas chegou com o header, uma
+  assinatura só, válida com a chave de `fetch_public_key` sobre o corpo cru. Produção não
+  foi testada (P-10): proteja a rota também com HTTP Basic.
+- As notificações podem chegar fora da ordem dos eventos: no sandbox, a troca de cartão
+  foi entregue depois do `subscription.initial` da assinatura criada em seguida.
 
 ### Leia o evento
 
@@ -413,9 +415,10 @@ event.customer_id
 event.initial_payment_approved? # subscription.initial sozinho não confirma pagamento
 ```
 
-O caminho do pagamento usado por `initial_payment_approved?` não foi confirmado (P-16): o
-método pode devolver sempre `false`. Confirme a cobrança por
-`client.subscriptions.invoices` e `client.invoices.payments`. `event.resource` e
+`initial_payment_approved?` lê `resource.current_invoice.payments[].status`, caminho que a
+documentação não mostra e que o sandbox enviou (P-16): `ACTIVE` com `APPROVED` na primeira
+cobrança aprovada, `OVERDUE` com `DENIED` na negada, ambas como `subscription.initial`.
+`event.env` veio `"sandbox"` (a documentação mostra `"qa"`). `event.resource` e
 `event.to_h` têm dado pessoal e de cartão: não registre sem filtrar.
 
 ## Connect
@@ -491,7 +494,7 @@ Segue a documentação oficial, sem prova por requisição. Detalhes em
 | Produção | host de Assinaturas em requisição real; campos de faturas e assinaturas | P-1, P-5, P-20 |
 | Chave pública | se `public_keys.create` rotaciona e é aceito sem corpo | P-8, P-15 |
 | Busca | teto de `limit` | P-3 |
-| Webhook | host de produção da chave; header e payload em notificação real | P-10, P-13, P-16 |
+| Webhook | host de produção da chave; notificação em produção; payload da recorrência negada | P-10, P-13 |
 | Connect | campos da resposta com challenge emitido; validade real | P-11 |
 | Conta | a API é só para pessoa jurídica | P-14 |
 

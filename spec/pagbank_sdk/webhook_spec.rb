@@ -109,6 +109,56 @@ RSpec.describe PagBankSDK::Webhook do
       end
   end
 
+  # Shapes of notifications delivered by the sandbox on 2026-12-08 (issue #58), with
+  # synthetic values (docs/PENDENCIAS-PAGBANK.md, "Notificação real no sandbox").
+  describe 'observed sandbox notifications' do
+    def observed(name)
+      described_class.parse(File.binread(RepoRoot.fixture('webhook', "#{name}.json")))
+    end
+
+    it 'reads the approved first charge: ACTIVE and an APPROVED payment (P-16)' do
+      event = observed('subscription_initial_approved')
+
+      expect(event).to have_attributes(
+        event: 'subscription.initial', env: 'sandbox',
+        resource_id: 'SUBS_00000000-0000-0000-0000-000000000001',
+        reference_id: 'assinatura-aprovada-ficticia',
+        customer_id: 'CUST_00000000-0000-0000-0000-000000000001'
+      )
+      expect(event.resource['current_invoice']['status']).to eq('PAID')
+      expect(event.initial_payment_approved?).to be(true)
+    end
+
+    it 'reads the denied first charge as not approved: OVERDUE and DENIED (D-5)' do
+      event = observed('subscription_initial_denied')
+
+      expect(event).to have_attributes(
+        event: 'subscription.initial',
+        resource_id: 'SUBS_00000000-0000-0000-0000-000000000002',
+      )
+      expect(event.resource['status']).to eq('OVERDUE')
+      expect(event.resource['current_invoice']['payments'].map { |item| item['status'] })
+        .to eq(['DENIED'])
+      expect(event.initial_payment_approved?).to be(false)
+    end
+
+    it 'reads the id of a plan and of a customer from resource.id (D-4)' do
+      expect(observed('plan_created')).to have_attributes(
+        event: 'plan.created', resource_id: 'PLAN_00000000-0000-0000-0000-000000000001',
+        reference_id: 'plano-ficticio', customer_id: nil
+      )
+      expect(observed('customer_billing_info_updated')).to have_attributes(
+        event: 'customer.billing_info.updated',
+        resource_id: 'CUST_00000000-0000-0000-0000-000000000001',
+      )
+    end
+
+    it 'keeps personal and card data out of inspect' do
+      expect(observed('subscription_initial_approved').inspect)
+        .not_to include('Fulano', 'example.com', 'CARD_', 'mastercard')
+    end
+  end
+
   describe 'Events' do
     it 'lists the documented names' do
       expect(PagBankSDK::Webhook::Events::ALL).to eq(
