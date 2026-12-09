@@ -177,6 +177,22 @@ RSpec.describe PagBankSDK::Webhook do
       expect(event.initial_payment_approved?).to be(false)
     end
 
+    it 'reads the cancellation: CANCELED, open invoice UNPAID with payments null' do
+      event = observed('subscription_canceled')
+      invoice = event.resource['current_invoice']
+
+      expect(event).to have_attributes(
+        event: PagBankSDK::Webhook::Events::SUBSCRIPTION_CANCELED,
+        resource_id: 'SUBS_00000000-0000-0000-0000-000000000001',
+      )
+      expect(event.resource.values_at('status', 'next_invoice_at'))
+        .to eq(['CANCELED', nil])
+      expect(invoice.values_at('status', 'occurrence', 'payments'))
+        .to eq(['UNPAID', 2, nil])
+      expect(event.resource['retries'].map(&:values)).to eq([%w[FIRST null CANCELED]])
+      expect(event.initial_payment_approved?).to be(false)
+    end
+
     it 'reads the id of a plan and of a customer from resource.id (D-4)' do
       expect(observed('plan_created')).to have_attributes(
         event: 'plan.created', resource_id: 'PLAN_00000000-0000-0000-0000-000000000001',

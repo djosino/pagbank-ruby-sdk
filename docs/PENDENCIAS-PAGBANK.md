@@ -72,8 +72,9 @@ o corpo cru e os headers; nada real versionado (fixtures sintéticas em
 | `POST /subscriptions` (201 `OVERDUE`) | `subscription.initial`, cerca de 5 s depois | `status` `OVERDUE`; `current_invoice.status` `OVERDUE`, `paid_at` nulo, `payments[0].status` `DENIED`; `retries` `[{attempt: "FIRST", retried_at: "null", status: "SCHEDULED"}]` (`retried_at` é a String `"null"`) |
 | retentativa automática da primeira cobrança negada (2026-12-09 05:02, sem ação nossa) | `subscription.initial` **de novo**, cerca de 90 s depois do pagamento | `status` `OVERDUE`; mesma fatura (`occurrence` 1), agora com dois `payments`, ambos `DENIED`; `retries` `FIRST` `AUTOMATICALLY_EXECUTED` com `retried_at` `"2026-12-09T05:04:00.526498012-03:00[Etc/GMT+3]"` (não é ISO 8601: tem a zona entre colchetes) e `SECOND` `SCHEDULED` |
 | recorrência da assinatura aprovada (2026-12-09 06:03; `next_invoice_at` era só a data) | `subscription.recurrence`, cerca de 90 s depois do pagamento | `status` `OVERDUE`; fatura nova, `occurrence` 2, `status` `OVERDUE`, `paid_at` nulo, `payments[0].status` `DENIED`; `retries` `[{attempt: "FIRST", retried_at: "null", status: "SCHEDULED"}]`; `next_invoice_at` avançou para 2026-12-10; `payment_method[0].card.token` mascarado (`CARD_` + 3 caracteres + `*`) |
+| `PUT /subscriptions/{id}/cancel` nas duas (204), 2026-12-09 09:08 | `subscription.canceled`, cerca de 4 s depois, uma por assinatura | `status` `CANCELED`, `next_invoice_at` nulo; a fatura em aberto passa de `OVERDUE` a `UNPAID`, com `payments` nulo; as retentativas `SCHEDULED` passam a `CANCELED`; os `links` vêm com `http://` e o host (antes, caminho relativo); o `card.token` volta inteiro e é o mesmo do cartão atual do assinante |
 
-- **P-10 (header).** As 7 entregas trouxeram `x-payload-signature` com uma assinatura só
+- **P-10 (header).** As 9 entregas trouxeram `x-payload-signature` com uma assinatura só
   (Base64, sem vírgula, DER de 70 a 72 bytes), válida pela gem sobre o corpo cru com a
   chave EC de `GET /public-keys/webhook` no host geral. Sem `x-authenticity-token`.
   Headers: `content-type` `application/json`, `user-agent` `Go-http-client/2.0`. O corpo
