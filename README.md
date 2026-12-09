@@ -418,6 +418,11 @@ event.initial_payment_approved? # subscription.initial sozinho não confirma pag
 `initial_payment_approved?` lê `resource.current_invoice.payments[].status`, caminho que a
 documentação não mostra e que o sandbox enviou (P-16): `ACTIVE` com `APPROVED` na primeira
 cobrança aprovada, `OVERDUE` com `DENIED` na negada, ambas como `subscription.initial`.
+A cobrança negada é tentada de novo pelo PagBank: no sandbox, a retentativa da primeira
+cobrança chegou outra vez como `subscription.initial`, e a recorrência negada como
+`subscription.recurrence` com `resource.status` `OVERDUE` e
+`current_invoice.payments[].status` `DENIED` (a gem não tem leitor para ela). Trate o
+mesmo evento da mesma assinatura mais de uma vez.
 `event.env` veio `"sandbox"` (a documentação mostra `"qa"`). `event.resource` e
 `event.to_h` têm dado pessoal e de cartão: não registre sem filtrar.
 
@@ -494,7 +499,7 @@ Segue a documentação oficial, sem prova por requisição. Detalhes em
 | Produção | host de Assinaturas em requisição real; campos de faturas e assinaturas | P-1, P-5, P-20 |
 | Chave pública | se `public_keys.create` rotaciona e é aceito sem corpo | P-8, P-15 |
 | Busca | teto de `limit` | P-3 |
-| Webhook | host de produção da chave; notificação em produção; payload da recorrência negada | P-10, P-13 |
+| Webhook | host de produção da chave; notificação em produção | P-10 |
 | Connect | campos da resposta com challenge emitido; validade real | P-11 |
 | Conta | a API é só para pessoa jurídica | P-14 |
 

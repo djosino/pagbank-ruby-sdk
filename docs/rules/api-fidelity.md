@@ -71,8 +71,14 @@ notificação se cadastra por `PUT /preferences/notifications`: leia e salve a o
 `GET` antes e restaure no fim. No sandbox, o cartão de teste vai com o número puro em
 `billing_info.card` (exemplo de `criar-assinatura`), sem cifrar no navegador. Escolha o
 cartão de teste pelo comportamento em D0 e DN na página de testes (há cartão que aprova a
-primeira cobrança e nega a recorrência). Registre o tempo e a ordem das entregas: elas não
-seguem a ordem dos eventos.
+primeira cobrança e nega a recorrência). Antes de disparar, confira que cada desfecho
+possível distingue as hipóteses: no #58, trocar o cartão do assinante para um que nega
+tudo, com a assinatura num cartão que nega a recorrência, deixou sem resposta qual cartão a
+recorrência cobra (as duas hipóteses negam). Uma pergunta por assinante. Registre o tempo e
+a ordem das entregas: elas não seguem a ordem dos eventos, e a retentativa automática chega
+horas depois (no sandbox, 05:02 do dia seguinte), então o receptor e o túnel ficam no ar
+até a próxima cobrança. Token mascarado (`CARD_` + caracteres + `*`) não casa com o formato
+de id: o script de fixtures também o troca.
 
 **Como verificar**: `spec/pagbank_sdk/webhook_spec.rb` ("observed sandbox notifications")
 lê as fixtures de `spec/fixtures/webhook/`; revisão do PR confere que todo leitor de

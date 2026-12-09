@@ -30,7 +30,6 @@ O que não der para validar por requisição segue a documentação oficial.
 | P-8 | `/public-keys` | `GET` lê (observado em 2026-12-06: Base64 de DER de uma chave RSA) (página `consultar-chave-publica-pagamento-recorrente`: `public_key`, `created_at`; observado: `public_key`, `links`), `PUT` sem corpo cria | se o `PUT` rotaciona a chave (a página não diz) |
 | P-10 | Assinatura do webhook | verificada conforme a doc; nunca testada com um webhook real. Chave: `GET /public-keys/webhook` em `sandbox.api.pagseguro.com`, como em [`consultar-chave-publica`](https://developer.pagbank.com.br/reference/consultar-chave-publica); observado no sandbox (2026-12-06, issue #54): EC `prime256v1`, Base64 de DER X.509, campos `public_key` e `created_at` | o host de produção da chave (nenhuma página o dá). Header e chave confirmados no sandbox em notificação real (2026-12-08, issue #58, seção abaixo) |
 | P-11 | Connect challenge | Bearer do `api_token`; corpo `grant_type` `challenge` e `scope` `certificate.create`; resposta com `access_token` e `challenge` (referência `obter-access-token`); validade não controlada pela gem. Host fixo, por decisão do mantenedor (2026-12-05): `sandbox.api.pagseguro.com` / `api.pagseguro.com`. Observado no sandbox (2026-12-07, issue #55): rota no host geral, Bearer conferido, corpo da gem aceito pela validação; sem a URL da chave pública cadastrada, 404 `41013 not_found_url` (seção abaixo) | com a URL cadastrada: os campos reais da resposta e a decifração; a validade real (guia e [`codigos-de-erro-certificado-digital`](https://developer.pagbank.com.br/reference/codigos-de-erro-certificado-digital): 30 s; exemplo de `obter-access-token`: `expires_in` 300), que só se mede usando o token em `POST /certificates` (escrita) |
-| P-13 | Eventos de cobrança recorrente | `subscription.activated` / `.recurrence` | forma do payload quando a cobrança é negada. Medição em curso (issue #58): assinatura diária do sandbox com o cartão `5394920415356544`, que nega toda recorrência, com cobrança em 2026-12-09 |
 | P-14 | Conta PF | não suportada | a doc diz que a API é só para PJ (401/403) |
 | P-15 | `Content-Type` em `PUT` sem corpo | a gem não define; no Ruby 3.3 o `net/http` acrescenta `application/x-www-form-urlencoded` | se `public_keys.create` (W8) é aceito assim; o cancelamento foi aceito no sandbox (2026-12-05) |
 | P-21 | Assinatura ou plano recém-criado na listagem | `subscriptions.create_or_find` e `plans.create_or_find` presumem que o objeto cuja criação deu erro aparece na listagem filtrada por `reference_id`; observado no sandbox (2026-12-06): depois de um timeout de leitura em que o servidor criou, a primeira listagem seguinte já o trazia, em assinaturas e em planos (medição da issue #61) | as páginas `listar-assinaturas` e `listar-planos` não falam de atraso; confirmar em produção |
@@ -51,7 +50,7 @@ sem requisição (P-10):
   renovação.
 - Pede confirmar a URL de produção do endpoint de chaves.
 
-## Notificação real no sandbox (2026-12-08, issue #58)
+## Notificação real no sandbox (2026-12-08 e 2026-12-09, issue #58)
 
 Escritas autorizadas pelo mantenedor, só no sandbox: `PUT /preferences/notifications` com a
 URL de um túnel (a original salva e restaurada no fim), um plano diário (`DAY`, 1), troca do
@@ -71,9 +70,11 @@ o corpo cru e os headers; nada real versionado (fixtures sintéticas em
 | `POST /subscriptions` (201 `ACTIVE`) | `subscription.initial`, cerca de 5 s depois | `status` `ACTIVE`; `current_invoice.status` `PAID`, `payments[0].status` `APPROVED` |
 | troca do cartão para `5200489065784203` | `customer.billing_info.updated` | como acima |
 | `POST /subscriptions` (201 `OVERDUE`) | `subscription.initial`, cerca de 5 s depois | `status` `OVERDUE`; `current_invoice.status` `OVERDUE`, `paid_at` nulo, `payments[0].status` `DENIED`; `retries` `[{attempt: "FIRST", retried_at: "null", status: "SCHEDULED"}]` (`retried_at` é a String `"null"`) |
+| retentativa automática da primeira cobrança negada (2026-12-09 05:02, sem ação nossa) | `subscription.initial` **de novo**, cerca de 90 s depois do pagamento | `status` `OVERDUE`; mesma fatura (`occurrence` 1), agora com dois `payments`, ambos `DENIED`; `retries` `FIRST` `AUTOMATICALLY_EXECUTED` com `retried_at` `"2026-12-09T05:04:00.526498012-03:00[Etc/GMT+3]"` (não é ISO 8601: tem a zona entre colchetes) e `SECOND` `SCHEDULED` |
+| recorrência da assinatura aprovada (2026-12-09 06:03; `next_invoice_at` era só a data) | `subscription.recurrence`, cerca de 90 s depois do pagamento | `status` `OVERDUE`; fatura nova, `occurrence` 2, `status` `OVERDUE`, `paid_at` nulo, `payments[0].status` `DENIED`; `retries` `[{attempt: "FIRST", retried_at: "null", status: "SCHEDULED"}]`; `next_invoice_at` avançou para 2026-12-10; `payment_method[0].card.token` mascarado (`CARD_` + 3 caracteres + `*`) |
 
-- **P-10 (header).** As 5 entregas trouxeram `x-payload-signature` com uma assinatura só
-  (Base64, sem vírgula, DER de 70 ou 71 bytes), válida pela gem sobre o corpo cru com a
+- **P-10 (header).** As 7 entregas trouxeram `x-payload-signature` com uma assinatura só
+  (Base64, sem vírgula, DER de 70 a 72 bytes), válida pela gem sobre o corpo cru com a
   chave EC de `GET /public-keys/webhook` no host geral. Sem `x-authenticity-token`.
   Headers: `content-type` `application/json`, `user-agent` `Go-http-client/2.0`. O corpo
   veio em JSON compacto. Produção não testada.
@@ -84,8 +85,18 @@ o corpo cru e os headers; nada real versionado (fixtures sintéticas em
   `resource`. O token do cartão veio como `CARD_...` (a página mostra `TOKE_...`).
 - **Ordem.** As entregas não seguem a ordem dos eventos (troca de cartão notificada depois
   da assinatura criada em seguida).
-- Qual cartão a recorrência cobra depois da troca (o da criação ou o atual do assinante)
-  não foi observado: as duas assinaturas usam cartões que negam a recorrência.
+- **P-13 (resolvida no sandbox).** A recorrência negada chega como
+  `subscription.recurrence`, com a assinatura `OVERDUE` e a fatura da `occurrence` 2
+  `OVERDUE`, sem `paid_at`, com o pagamento `DENIED` e uma retentativa `SCHEDULED`. Não
+  chegou `subscription.suspended` nem `subscription.updated` (até a rodada das 08:14).
+  Produção não testada.
+- **Retentativa.** A cobrança negada é tentada de novo sozinha; a primeira negada voltou
+  como `subscription.initial`, então a mesma assinatura recebe esse evento mais de uma vez.
+- **Cartão da recorrência.** Na recorrência, o `payment_method` da assinatura aprovada
+  passou a mostrar o cartão atual do assinante (`520048...4203`, da troca feita depois de
+  criá-la), não o da criação (`539492...6544`). Os dois cartões de teste negam a
+  recorrência, então a negação não prova qual deles foi cobrado: só o que o `payment_method`
+  mostra.
 
 ## URL de notificação na documentação (2026-12-08, issue #58)
 
@@ -354,7 +365,6 @@ Segue aberto, com o motivo:
 | P-10 (chave) | host de produção: nenhuma página o dá, e agentes não chamam produção; depois da 1.0, pelo mantenedor (decisão de 2026-12-06) |
 | P-8 (criação), P-15 | `PUT /public-keys`: pode rotacionar a chave do sandbox; só com autorização à parte |
 | P-11 | Connect: a URL da chave pública cadastrada para a conta do token do sandbox (sem ela, 404 `41013`); a validade só se mede com `POST /certificates`, escrita que precisa de autorização à parte |
-| P-13 | a recorrência negada da assinatura diária do sandbox (2026-12-09, issue #58) |
 | P-1, P-5, P-20 | confirmação de produção (sandbox conferido: faturas e assinaturas com os campos lidos); depois da 1.0, pelo mantenedor (decisão de 2026-12-06) |
 | P-14 | conta de pessoa física |
 | P-24 | escrita no sandbox (criar um plano sem `interval` e inativá-lo), com autorização do mantenedor |

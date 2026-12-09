@@ -36,7 +36,8 @@ module PagBankSDK
         string('resource', 'customer', 'id')
       end
 
-      # `subscription.initial` also arrives for a denied first charge (D-5).
+      # `subscription.initial` also arrives for a denied first charge (D-5) and again for
+      # each automatic retry of it, with the payments accumulated (issue #58).
       # https://developer.pagbank.com.br/reference/webhooks-assinaturas
       # The documented example has no `current_invoice`; the sandbox sent
       # `current_invoice.payments[].status` APPROVED with ACTIVE, and DENIED with OVERDUE
