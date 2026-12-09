@@ -8,10 +8,13 @@ relidas em 2026-12-06 (P-1). `criar-plano`, `listar-planos`, `inativar-plano` e
 de chave pública de Assinaturas lidas em 2026-12-06 (issue #54). `connect-challenge`,
 `obter-access-token` e `ambientes-disponiveis` relidas, e `connect`, `criar-aplicacao`,
 `certificado-digital`, `criar-certificado-digital`, `codigos-de-erro-connect` e
-`codigos-de-erro-certificado-digital` lidas em 2026-12-07 (issue #55).
-`webhooks-assinaturas`, `validacao-de-autenticidade` e `criar-plano` relidas, e
-`preferencias-de-notificacao`, `consultar-preferencias-notificacoes` e
-`alterar-preferencias-notificacoes` lidas em 2026-12-08 (issue #58). Índice completo: <https://developer.pagbank.com.br/llms.txt>.
+`codigos-de-erro-certificado-digital` lidas em 2026-12-07 (issue #55). Todas as páginas da
+tabela abaixo e os guias `connect-challenge`, `ambientes-disponiveis`,
+`criptografia-e-chave-publica` e `pagamentos-recorrentes` relidas em 2026-12-07 (`/sync-spec`):
+nenhuma atualizada depois de 2026-11-05. `webhooks-assinaturas`, `validacao-de-autenticidade` e
+`criar-plano` relidas, e `preferencias-de-notificacao`, `consultar-preferencias-notificacoes`
+e `alterar-preferencias-notificacoes` lidas em 2026-12-08 (issue #58). Índice completo:
+<https://developer.pagbank.com.br/llms.txt>.
 
 ## Guias
 

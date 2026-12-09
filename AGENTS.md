@@ -74,6 +74,7 @@ Rode `just ci` antes de abrir PR. Ruby >= 3.3.
 | `spec/conventions/` | specs que impõem as regras do repositório |
 | `bin/changelog-notes` | extrai do changelog as notas de uma versão |
 | `bin/prepare-release` | sobe `REVISION` e fecha `[Unreleased]`; usado pelo `release.yml` |
+| `.github/required-checks.yml` | espelho dos checks obrigatórios do ruleset `main` |
 | `.github/workflows/ci.yml` | lint, testes (3.3, 3.4, estável), segurança e pacote |
 | `.github/workflows/release.yml` | release manual: versão, commit, tag, GitHub Release e RubyGems |
 | `.githooks/` | `pre-push` (recusa `main`) e `commit-msg` (Conventional Commits) |

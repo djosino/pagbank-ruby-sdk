@@ -1,0 +1,16 @@
+# Mirror of the required status checks in the "main" ruleset.
+# GitHub does not read this file: it exists so spec/conventions/required_checks_spec.rb
+# can compare it with the job names of ci.yml. Renamed a job or changed the Ruby matrix?
+# Update this file and the ruleset in the same PR (docs/CONFIGURACAO-GITHUB.md).
+ruleset_id: 28833831
+# GitHub Actions app: only a check posted by Actions counts.
+integration_id: 15368
+# The branch must be up to date with main before merging.
+strict: true
+checks:
+  - Lint
+  - Test (Ruby 3.3)
+  - Test (Ruby 3.4)
+  - Test (Ruby ruby)
+  - Security
+  - Package
