@@ -19,6 +19,7 @@ AllCops:
     - 'lib/**/*.rb'
     - 'spec/**/*.rb'
     - 'bin/**/*'
+    - 'script/**/*.rb'
     - 'pagbank-ruby-sdk.gemspec'
   Exclude:
     - 'tmp/**/*'
@@ -60,8 +61,15 @@ Metrics/BlockLength:
   Exclude:
     - 'spec/**/*'
 
+# Homologation scripts are linear reports: each line prints one measured fact.
 Metrics/AbcSize:
   Max: 20
+  Exclude:
+    - 'script/homologacao/**/*'
+
+Metrics/ModuleLength:
+  Exclude:
+    - 'script/homologacao/**/*'
 
 Metrics/CyclomaticComplexity:
   Max: 10
