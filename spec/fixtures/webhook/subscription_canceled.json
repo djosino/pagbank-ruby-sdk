@@ -1,0 +1,129 @@
+{
+  "date": "2026-12-08T13:28:39.838-03:00",
+  "env": "sandbox",
+  "event": "subscription.canceled",
+  "resource": {
+    "amount": {
+      "currency": "BRL",
+      "value": 500
+    },
+    "best_invoice_date": null,
+    "coupon": null,
+    "created_at": "2026-12-08T13:28:39.838-03:00",
+    "current_invoice": {
+      "amount": {
+        "currency": "BRL",
+        "value": 500
+      },
+      "created_at": "2026-12-08T13:28:40.412-03:00",
+      "id": "INVO_00000000-0000-0000-0000-000000000003",
+      "occurrence": 2,
+      "paid_at": null,
+      "payments": null,
+      "status": "UNPAID",
+      "updated_at": "2026-12-09T09:09:01.221-03:00"
+    },
+    "customer": {
+      "email": "assinante@example.com",
+      "id": "CUST_00000000-0000-0000-0000-000000000001",
+      "name": "Fulano de Teste"
+    },
+    "exp_at": null,
+    "id": "SUBS_00000000-0000-0000-0000-000000000001",
+    "links": [
+      {
+        "href": "http://sandbox.api.assinaturas.pagseguro.com/subscriptions",
+        "media": "application/json",
+        "rel": "SELF",
+        "type": "GET"
+      },
+      {
+        "href": "http://sandbox.api.assinaturas.pagseguro.com/subscriptions/SUBS_00000000-0000-0000-0000-000000000001",
+        "media": "application/json",
+        "rel": "SELF",
+        "type": "GET"
+      },
+      {
+        "href": "http://sandbox.api.assinaturas.pagseguro.com/subscriptions/SUBS_00000000-0000-0000-0000-000000000001/suspend",
+        "media": "application/json",
+        "rel": "SELF",
+        "type": "PUT"
+      },
+      {
+        "href": "http://sandbox.api.assinaturas.pagseguro.com/subscriptions/SUBS_00000000-0000-0000-0000-000000000001/cancel",
+        "media": "application/json",
+        "rel": "SELF",
+        "type": "PUT"
+      },
+      {
+        "href": "http://sandbox.api.assinaturas.pagseguro.com/subscriptions/SUBS_00000000-0000-0000-0000-000000000001/activate",
+        "media": "application/json",
+        "rel": "SELF",
+        "type": "PUT"
+      },
+      {
+        "href": "http://sandbox.api.assinaturas.pagseguro.com/subscriptions/SUBS_00000000-0000-0000-0000-000000000001",
+        "media": "application/json",
+        "rel": "SELF",
+        "type": "PUT"
+      },
+      {
+        "href": "http://sandbox.api.assinaturas.pagseguro.com/subscriptions/SUBS_00000000-0000-0000-0000-000000000001/coupons",
+        "media": "application/json",
+        "rel": "SELF",
+        "type": "DELETE"
+      },
+      {
+        "href": "http://sandbox.api.assinaturas.pagseguro.com/subscriptions/SUBS_00000000-0000-0000-0000-000000000001/invoices",
+        "media": "application/json",
+        "rel": "INVOICE",
+        "type": "GET"
+      },
+      {
+        "href": "https://sandbox.api.assinaturas.pagseguro.com/invoices/INVO_00000000-0000-0000-0000-000000000003",
+        "media": "application/json",
+        "rel": "INVOICES.LAST",
+        "type": "GET"
+      }
+    ],
+    "next_invoice_at": null,
+    "payment_method": [
+      {
+        "boleto": null,
+        "card": {
+          "brand": "mastercard",
+          "exp_month": "12",
+          "exp_year": "2026",
+          "first_digits": "520048",
+          "holder": {
+            "birth_date": null,
+            "name": "Fulano de Teste",
+            "phone": null,
+            "tax_id": null
+          },
+          "last_digits": "4203",
+          "token": "CARD_00000000-0000-0000-0000-000000000002"
+        },
+        "type": "CREDIT_CARD"
+      }
+    ],
+    "plan": {
+      "id": "PLAN_00000000-0000-0000-0000-000000000001",
+      "name": "Plano ficticio"
+    },
+    "pro_rata": false,
+    "reference_id": "assinatura-aprovada-ficticia",
+    "retries": [
+      {
+        "attempt": "FIRST",
+        "retried_at": "null",
+        "status": "CANCELED"
+      }
+    ],
+    "splitEnabled": false,
+    "splits": null,
+    "status": "CANCELED",
+    "trial": null,
+    "updated_at": "2026-12-09T09:09:01.221-03:00"
+  }
+}

@@ -5,8 +5,10 @@ require 'pagbank_sdk/status'
 
 module PagBankSDK
   module Webhook
-    # One notification: `env`, `event`, `resource` and `links`. The identifier is
-    # `resource.id` (D-4). A field that is absent or has another shape reads as nil.
+    # One notification. The page documents `env`, `event`, `resource` and `links`; the
+    # sandbox delivered `env` "sandbox" (not "qa"), `links` inside `resource` only and,
+    # in `customer.billing_info.updated`, a `date` (D-4, issue #58). The identifier is
+    # `resource.id`. A field that is absent or has another shape reads as nil.
     # https://developer.pagbank.com.br/reference/webhooks-assinaturas
     class Event < Record
       def event
@@ -34,9 +36,12 @@ module PagBankSDK
         string('resource', 'customer', 'id')
       end
 
-      # `subscription.initial` also arrives for a denied first charge (D-5).
-      # [ASSUMPTION https://developer.pagbank.com.br/reference/webhooks-assinaturas]
-      # The documented example has no `current_invoice.payments` (P-16).
+      # `subscription.initial` also arrives for a denied first charge (D-5) and again for
+      # each automatic retry of it, with the payments accumulated (issue #58).
+      # https://developer.pagbank.com.br/reference/webhooks-assinaturas
+      # The documented example has no `current_invoice`; the sandbox sent
+      # `current_invoice.payments[].status` APPROVED with ACTIVE, and DENIED with OVERDUE
+      # (P-16, issue #58).
       def initial_payment_approved?
         return false unless event == Events::SUBSCRIPTION_INITIAL
         return false unless read(%w[resource status]) == Status::Subscription::ACTIVE

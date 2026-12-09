@@ -20,9 +20,9 @@
 
 **Por quê**: CPF, nome ou telefone reais versionados vazam dado pessoal para o Git.
 
-**Como aplicar**: CPFs só os de `spec/support/synthetic_data.rb`; fixtures nascem dos exemplos da documentação, com dados sintéticos.
+**Como aplicar**: CPFs só os de `spec/support/synthetic_data.rb`; fixtures nascem dos exemplos da documentação, com dados sintéticos. Fixture tirada de uma captura do sandbox (como as de `spec/fixtures/webhook/`, issue #58) mantém chaves, ordem e tipos e troca ids por `SUBS_00000000-0000-0000-0000-000000000001` (mesmo prefixo, contador no fim), nome por `Fulano de Teste`, e-mail por `@example.com` e `reference_id` por um valor fictício; a captura crua fica fora do repositório.
 
-**Como verificar**: `spec/conventions/data_spec.rb` falha com CPF fora da lista em qualquer arquivo versionado; nome e telefone são revisão manual.
+**Como verificar**: `spec/conventions/data_spec.rb` falha com CPF fora da lista e com id no formato do PagBank (`SUBS_`, `CUST_`, `CARD_`...) com mais de dois dígitos distintos, em qualquer arquivo versionado; nome e telefone são revisão manual.
 
 ### Mantenha a cobertura mínima
 

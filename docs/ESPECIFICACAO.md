@@ -338,8 +338,18 @@ event.initial_payment_approved?
   de cartão.
 - Payload malformado devolve `nil` nos campos; JSON inválido levanta `InvalidResponse`.
   Os leitores de texto só devolvem String e `resource` só Hash.
-- `parse` com Hash exige chaves String. O caminho `current_invoice.payments` é
-  `[ASSUMPTION]` (P-16).
+- `parse` com Hash exige chaves String. O caminho `current_invoice.payments` não está na
+  página; foi observado no sandbox (P-16, 2026-12-08), com `APPROVED` na primeira cobrança
+  aprovada e `DENIED` na negada. Fixtures sintéticas desse formato em
+  `spec/fixtures/webhook/`.
+- Envelope observado (D-4): `env` (`"sandbox"`), `event`, `resource`; `links` só dentro de
+  `resource`; `customer.billing_info.updated` traz também `date`. A gem não lê `date`.
+- Cobrança negada observada no sandbox (2026-12-09): a recorrência chega como
+  `subscription.recurrence` (`OVERDUE`, fatura `occurrence` 2, pagamento `DENIED`; P-13);
+  a retentativa automática da primeira cobrança chega de novo como `subscription.initial`.
+  A gem não tem leitor de recorrência: a aplicação lê `resource` e trata o mesmo evento
+  repetido. `retries[].retried_at` vem como a String `"null"` ou com a zona entre colchetes
+  (`...-03:00[Etc/GMT+3]`), fora do ISO 8601; a gem não o lê.
 - Constantes em `PagBankSDK::Webhook::Events`: `plan.{created,updated,activated,inactivated}`,
   `coupon.{created,activated,inactivated}`, `customer.{created,updated,billing_info.updated}`,
   `subscription.{initial,updated,activated,suspended,recurrence,expired,canceled,migrated}`,
@@ -352,7 +362,9 @@ PagBankSDK::Webhook.valid_signature?(raw_body, header, public_key) # => true/fal
 PagBankSDK::Webhook.fetch_public_key(token:, environment: nil, base_url: nil) # (P-10)
 ```
 
-- ECDSA com SHA-256 sobre o corpo **cru**, antes de qualquer parse.
+- ECDSA com SHA-256 sobre o corpo **cru**, antes de qualquer parse. Observado no sandbox
+  (P-10, 2026-12-08): toda notificação de Assinaturas trouxe o header, com uma assinatura
+  Base64 (DER de 70 a 72 bytes), válida com a chave de `GET /public-keys/webhook`.
 - Chave pública: Base64 de DER X.509 (SubjectPublicKeyInfo). Assinatura: Base64.
 - O header pode trazer várias assinaturas separadas por vírgula (rotação): remover espaços
   e aceitar se uma for válida.

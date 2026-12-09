@@ -11,8 +11,8 @@ O que não der para validar por requisição segue a documentação oficial.
 | D-1 | Header de idempotência | `x-idempotency-key` | recusado com `invalid_parameter`; só `idempotency-key` funciona (2026-08-01) |
 | D-2 | Valor da chave | alfanumérico, máx. 200 (64 no cancelamento) | UUID com hífen é recusado |
 | D-3 | `plan` na assinatura | `plan.id` | objeto inline falha com 400 |
-| D-4 | Envelope do webhook | `env`, `event`, `resource`, `links` | id em `resource.id` (2026-10-20) |
-| D-5 | Primeira cobrança | evento `subscription.initial` | chega também com `OVERDUE` + `DENIED`; só `ACTIVE` + `APPROVED` confirma |
+| D-4 | Envelope do webhook | `env` (`"qa"` no exemplo), `event`, `resource`, `links` | id em `resource.id` (2026-10-20); no sandbox, `env` `"sandbox"`, sem `links` no topo (só em `resource`) e, em `customer.billing_info.updated`, um `date` a mais no topo (2026-12-08, issue #58) |
+| D-5 | Primeira cobrança | evento `subscription.initial` | chega também com `OVERDUE` + `DENIED`; só `ACTIVE` + `APPROVED` confirma. Confirmado no sandbox em `resource.status` e `resource.current_invoice.payments[].status` (2026-12-08, issue #58) |
 | D-6 | `offset` nas listagens | "Número da página que deseja consultar [...] igual ou maior que zero, representando o deslocamento da página desejada" | confirma o **número da página**, a partir de 0: com `limit=2`, `offset=1` traz o 3º e o 4º itens (sandbox, 2026-12-05) |
 | D-7 | `result_set` | `total` documentado em assinantes e pagamentos da fatura | `customers` e `subscriptions` enviam `total`, `offset`, `limit`; `invoices` e `payments` só `total` (sandbox, 2026-12-05) |
 | D-8 | `total` da busca por `reference_id` | `result_set.total` da listagem de assinantes | com `reference_id` o `total` vem sem filtro: 10, com 1 item (sandbox, 2026-12-06). A gem devolve `total` sempre `nil` em `search_by_reference_id`, sem repassar o número (issue #53) |
@@ -28,12 +28,10 @@ O que não der para validar por requisição segue a documentação oficial.
 | P-3 | Máximo de `limit` (o `offset` está resolvido em D-6) | `limit=100` | `limit=1000` e `limit=100000` são aceitos (o `result_set.limit` repete o valor), mas o sandbox tinha só 10 registros: o teto real é desconhecido. Não afeta a completude, conferida por `total` e página vazia |
 | P-5 | Campos das faturas | chave `invoices`, campo `occurrence` (observados no sandbox, 2026-12-05) | sem schema na doc; falta confirmar em produção e se o valor é `amount.value` |
 | P-8 | `/public-keys` | `GET` lê (observado em 2026-12-06: Base64 de DER de uma chave RSA) (página `consultar-chave-publica-pagamento-recorrente`: `public_key`, `created_at`; observado: `public_key`, `links`), `PUT` sem corpo cria | se o `PUT` rotaciona a chave (a página não diz) |
-| P-10 | Assinatura do webhook | verificada conforme a doc; nunca testada com um webhook real. Chave: `GET /public-keys/webhook` em `sandbox.api.pagseguro.com`, como em [`consultar-chave-publica`](https://developer.pagbank.com.br/reference/consultar-chave-publica); observado no sandbox (2026-12-06, issue #54): EC `prime256v1`, Base64 de DER X.509, campos `public_key` e `created_at` | se o header chega em Assinaturas e se é essa chave que o assina; o host de produção da chave (nenhuma página o dá) |
+| P-10 | Assinatura do webhook | verificada conforme a doc; nunca testada com um webhook real. Chave: `GET /public-keys/webhook` em `sandbox.api.pagseguro.com`, como em [`consultar-chave-publica`](https://developer.pagbank.com.br/reference/consultar-chave-publica); observado no sandbox (2026-12-06, issue #54): EC `prime256v1`, Base64 de DER X.509, campos `public_key` e `created_at` | o host de produção da chave (nenhuma página o dá). Header e chave confirmados no sandbox em notificação real (2026-12-08, issue #58, seção abaixo) |
 | P-11 | Connect challenge | Bearer do `api_token`; corpo `grant_type` `challenge` e `scope` `certificate.create`; resposta com `access_token` e `challenge` (referência `obter-access-token`); validade não controlada pela gem. Host fixo, por decisão do mantenedor (2026-12-05): `sandbox.api.pagseguro.com` / `api.pagseguro.com`. Observado no sandbox (2026-12-07, issue #55): rota no host geral, Bearer conferido, corpo da gem aceito pela validação; sem a URL da chave pública cadastrada, 404 `41013 not_found_url` (seção abaixo) | com a URL cadastrada: os campos reais da resposta e a decifração; a validade real (guia e [`codigos-de-erro-certificado-digital`](https://developer.pagbank.com.br/reference/codigos-de-erro-certificado-digital): 30 s; exemplo de `obter-access-token`: `expires_in` 300), que só se mede usando o token em `POST /certificates` (escrita) |
-| P-13 | Eventos de cobrança recorrente | `subscription.activated` / `.recurrence` | forma do payload quando a cobrança é negada |
 | P-14 | Conta PF | não suportada | a doc diz que a API é só para PJ (401/403) |
 | P-15 | `Content-Type` em `PUT` sem corpo | a gem não define; no Ruby 3.3 o `net/http` acrescenta `application/x-www-form-urlencoded` | se `public_keys.create` (W8) é aceito assim; o cancelamento foi aceito no sandbox (2026-12-05) |
-| P-16 | Pagamento no `subscription.initial` | lê `resource.current_invoice.payments[].status` | o exemplo da página de webhooks não traz `current_invoice`; confirmar o caminho em um payload real |
 | P-21 | Assinatura ou plano recém-criado na listagem | `subscriptions.create_or_find` e `plans.create_or_find` presumem que o objeto cuja criação deu erro aparece na listagem filtrada por `reference_id`; observado no sandbox (2026-12-06): depois de um timeout de leitura em que o servidor criou, a primeira listagem seguinte já o trazia, em assinaturas e em planos (medição da issue #61) | as páginas `listar-assinaturas` e `listar-planos` não falam de atraso; confirmar em produção |
 | P-22 | Filtro `reference_id` em `GET /subscriptions` e `GET /plans` | `subscriptions.create_or_find` e `plans.create_or_find` usam o filtro, paginam e comparam por igualdade exata na gem | a página descreve o parâmetro como "destinado a clientes que tiveram seus dados importados". Observado no sandbox (2026-12-06): vale para assinaturas e planos criados pela API, casa por trecho, diferencia caixa, devolve qualquer status e traz o `result_set.total` filtrado. Em planos, o filtro vazio deixa de fora os planos sem `reference_id` e valor com caractere recusado na criação volta vazio, sem 400 (medição da issue #61); confirmar em produção |
 | P-23 | `total` da busca com `q` | `customers.search` repassa o `result_set.total` como quantidade de achados: no sandbox (2026-12-06) veio filtrado, mas só com resultados de uma página | com o token do sandbox, um termo que case com mais registros que o `limit` (por exemplo `limit=2` e um trecho de nome comum a 3 ou mais assinantes sintéticos): o `total` deve ser igual à soma de `items` de todas as páginas (`offset` 0, 1... até a vazia) e menor que o `total` de `GET /customers` sem filtro. Se não for, `search` passa a devolver `nil`, como em D-8 |
@@ -51,6 +49,75 @@ sem requisição (P-10):
   transição o header pode trazer a assinatura antiga e a nova. A gem não oferece a
   renovação.
 - Pede confirmar a URL de produção do endpoint de chaves.
+
+## Notificação real no sandbox (2026-12-08 e 2026-12-09, issue #58)
+
+Escritas autorizadas pelo mantenedor, só no sandbox: `PUT /preferences/notifications` com a
+URL de um túnel (a original salva e restaurada no fim), um plano diário (`DAY`, 1), troca do
+cartão de um assinante sintético e duas assinaturas. Cartões de teste com o número puro em
+`billing_info.card`, como no exemplo de `criar-assinatura`. Receptor próprio, que guardou
+o corpo cru e os headers; nada real versionado (fixtures sintéticas em
+`spec/fixtures/webhook/`).
+
+- `GET /preferences/notifications`: 200 com `urls` (array) e `email.merchant.enabled`,
+  `email.customer.enabled`. `PUT` com só `urls`: 200 sem corpo; o `GET` seguinte trouxe a
+  URL nova e manteve `email`.
+
+| Ação | Entrega | `resource` |
+|---|---|---|
+| `POST /plans` | `plan.created`, cerca de 9 s depois | `id`, `status` `ACTIVE`, `interval`, `trial`, `links` |
+| troca do cartão para `5394920415356544` | `customer.billing_info.updated`, cerca de 23 s depois, **após** o `subscription.initial` seguinte | `billing_info`, `email`, `id`, `links`, `name`; envelope com `date` |
+| `POST /subscriptions` (201 `ACTIVE`) | `subscription.initial`, cerca de 5 s depois | `status` `ACTIVE`; `current_invoice.status` `PAID`, `payments[0].status` `APPROVED` |
+| troca do cartão para `5200489065784203` | `customer.billing_info.updated` | como acima |
+| `POST /subscriptions` (201 `OVERDUE`) | `subscription.initial`, cerca de 5 s depois | `status` `OVERDUE`; `current_invoice.status` `OVERDUE`, `paid_at` nulo, `payments[0].status` `DENIED`; `retries` `[{attempt: "FIRST", retried_at: "null", status: "SCHEDULED"}]` (`retried_at` é a String `"null"`) |
+| retentativa automática da primeira cobrança negada (2026-12-09 05:02, sem ação nossa) | `subscription.initial` **de novo**, cerca de 90 s depois do pagamento | `status` `OVERDUE`; mesma fatura (`occurrence` 1), agora com dois `payments`, ambos `DENIED`; `retries` `FIRST` `AUTOMATICALLY_EXECUTED` com `retried_at` `"2026-12-09T05:04:00.526498012-03:00[Etc/GMT+3]"` (não é ISO 8601: tem a zona entre colchetes) e `SECOND` `SCHEDULED` |
+| recorrência da assinatura aprovada (2026-12-09 06:03; `next_invoice_at` era só a data) | `subscription.recurrence`, cerca de 90 s depois do pagamento | `status` `OVERDUE`; fatura nova, `occurrence` 2, `status` `OVERDUE`, `paid_at` nulo, `payments[0].status` `DENIED`; `retries` `[{attempt: "FIRST", retried_at: "null", status: "SCHEDULED"}]`; `next_invoice_at` avançou para 2026-12-10; `payment_method[0].card.token` mascarado (`CARD_` + 3 caracteres + `*`) |
+| `PUT /subscriptions/{id}/cancel` nas duas (204), 2026-12-09 09:08 | `subscription.canceled`, cerca de 4 s depois, uma por assinatura | `status` `CANCELED`, `next_invoice_at` nulo; a fatura em aberto passa de `OVERDUE` a `UNPAID`, com `payments` nulo; as retentativas `SCHEDULED` passam a `CANCELED`; os `links` vêm com `http://` e o host (antes, caminho relativo); o `card.token` volta inteiro e é o mesmo do cartão atual do assinante |
+
+- **P-10 (header).** As 9 entregas trouxeram `x-payload-signature` com uma assinatura só
+  (Base64, sem vírgula, DER de 70 a 72 bytes), válida pela gem sobre o corpo cru com a
+  chave EC de `GET /public-keys/webhook` no host geral. Sem `x-authenticity-token`.
+  Headers: `content-type` `application/json`, `user-agent` `Go-http-client/2.0`. O corpo
+  veio em JSON compacto. Produção não testada.
+- **P-16.** O caminho `resource.current_invoice.payments[].status` existe: `APPROVED` com
+  `ACTIVE`, `DENIED` com `OVERDUE`. `initial_payment_approved?` devolveu `true` e `false`.
+  Resolvida.
+- **D-4.** Envelope `env`, `event`, `resource`; `env` `"sandbox"`; `links` só em
+  `resource`. O token do cartão veio como `CARD_...` (a página mostra `TOKE_...`).
+- **Ordem.** As entregas não seguem a ordem dos eventos (troca de cartão notificada depois
+  da assinatura criada em seguida).
+- **P-13 (resolvida no sandbox).** A recorrência negada chega como
+  `subscription.recurrence`, com a assinatura `OVERDUE` e a fatura da `occurrence` 2
+  `OVERDUE`, sem `paid_at`, com o pagamento `DENIED` e uma retentativa `SCHEDULED`. Não
+  chegou `subscription.suspended` nem `subscription.updated` (até a rodada das 08:14).
+  Produção não testada.
+- **Retentativa.** A cobrança negada é tentada de novo sozinha; a primeira negada voltou
+  como `subscription.initial`, então a mesma assinatura recebe esse evento mais de uma vez.
+- **Cartão da recorrência.** Na recorrência, o `payment_method` da assinatura aprovada
+  passou a mostrar o cartão atual do assinante (`520048...4203`, da troca feita depois de
+  criá-la), não o da criação (`539492...6544`). Os dois cartões de teste negam a
+  recorrência, então a negação não prova qual deles foi cobrado: só o que o `payment_method`
+  mostra.
+
+## URL de notificação na documentação (2026-12-08, issue #58)
+
+Leitura, sem requisição. `webhooks-assinaturas` (atualizada em 2026-08-26) e
+`validacao-de-autenticidade` (2026-09-15) não mudaram desde 2026-12-06: o exemplo segue sem
+`current_invoice` (P-16), nenhuma das duas documenta os headers da entrega, a retentativa, o
+status esperado nem a cobrança negada (P-13).
+
+- A URL se cadastra por API, no host de Assinaturas:
+  [`consultar-preferencias-notificacoes`](https://developer.pagbank.com.br/devpagbank/reference/consultar-preferencias-notificacoes)
+  (`GET /preferences/notifications`, resposta sem schema, exemplo `{}`) e
+  [`alterar-preferencias-notificacoes`](https://developer.pagbank.com.br/devpagbank/reference/alterar-preferencias-notificacoes)
+  (`PUT`, corpo `urls`, array de String, e `email.merchant.enabled`,
+  `email.customer.enabled`; nada obrigatório). Só o host de sandbox aparece. A gem não
+  oferece o cadastro.
+- As páginas divergem: o `PUT` diz que "as notificações serão enviadas apenas para a última
+  URL informada"; `webhooks-assinaturas` manda cadastrar "um ou mais URLs".
+- Em `validacao-de-autenticidade`, os colchetes de `x-payload-signature = [a, b]` são
+  notação: o exemplo em Node separa o header por vírgula e apara, como a gem. O formato
+  real com duas assinaturas não foi observado.
 
 ## Chave do webhook no sandbox (2026-12-06, issue #54)
 
@@ -299,7 +366,6 @@ Segue aberto, com o motivo:
 | P-10 (chave) | host de produção: nenhuma página o dá, e agentes não chamam produção; depois da 1.0, pelo mantenedor (decisão de 2026-12-06) |
 | P-8 (criação), P-15 | `PUT /public-keys`: pode rotacionar a chave do sandbox; só com autorização à parte |
 | P-11 | Connect: a URL da chave pública cadastrada para a conta do token do sandbox (sem ela, 404 `41013`); a validade só se mede com `POST /certificates`, escrita que precisa de autorização à parte |
-| P-10 (header), P-13, P-16 | notificação real em uma URL pública cadastrada |
 | P-1, P-5, P-20 | confirmação de produção (sandbox conferido: faturas e assinaturas com os campos lidos); depois da 1.0, pelo mantenedor (decisão de 2026-12-06) |
 | P-14 | conta de pessoa física |
 | P-24 | escrita no sandbox (criar um plano sem `interval` e inativá-lo), com autorização do mantenedor |

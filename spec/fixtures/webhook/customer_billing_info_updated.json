@@ -1,0 +1,55 @@
+{
+  "date": "2026-12-08T13:28:29.814592616-03:00",
+  "env": "sandbox",
+  "event": "customer.billing_info.updated",
+  "resource": {
+    "billing_info": [
+      {
+        "card": {
+          "brand": "mastercard",
+          "exp_month": "12",
+          "exp_year": "2026",
+          "first_digits": "539492",
+          "holder": {
+            "birth_date": null,
+            "name": "Fulano de Teste",
+            "phone": null,
+            "tax_id": null
+          },
+          "last_digits": "6544",
+          "token": "CARD_00000000-0000-0000-0000-000000000001"
+        },
+        "type": "CREDIT_CARD"
+      }
+    ],
+    "email": "assinante@example.com",
+    "id": "CUST_00000000-0000-0000-0000-000000000001",
+    "links": [
+      {
+        "href": "http://sandbox.api.assinaturas.pagseguro.com/customers/CUST_00000000-0000-0000-0000-000000000001",
+        "media": "application/json",
+        "rel": "SELF",
+        "type": "GET"
+      },
+      {
+        "href": "http://sandbox.api.assinaturas.pagseguro.com/customers",
+        "media": "application/json",
+        "rel": "SELF",
+        "type": "GET"
+      },
+      {
+        "href": "http://sandbox.api.assinaturas.pagseguro.com/customers/CUST_00000000-0000-0000-0000-000000000001",
+        "media": "application/json",
+        "rel": "SELF",
+        "type": "PUT"
+      },
+      {
+        "href": "http://sandbox.api.assinaturas.pagseguro.com/customers/CUST_00000000-0000-0000-0000-000000000001/billing_info",
+        "media": "application/json",
+        "rel": "SELF",
+        "type": "PUT"
+      }
+    ],
+    "name": "Fulano de Teste"
+  }
+}
