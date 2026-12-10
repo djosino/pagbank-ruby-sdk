@@ -15,6 +15,8 @@ concurrency:
 
 jobs:
   lint:
+    # CI em PR só para branch feat/, infra/ ou test/ (push na main e workflow_call rodam sempre).
+    if: github.event_name != 'pull_request' || startsWith(github.head_ref, 'feat/') || startsWith(github.head_ref, 'infra/') || startsWith(github.head_ref, 'test/')
     name: Lint
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -29,6 +31,8 @@ jobs:
       - run: bundle exec rubocop
 
   test:
+    # CI em PR só para branch feat/, infra/ ou test/ (push na main e workflow_call rodam sempre).
+    if: github.event_name != 'pull_request' || startsWith(github.head_ref, 'feat/') || startsWith(github.head_ref, 'infra/') || startsWith(github.head_ref, 'test/')
     name: Test (Ruby ${{ matrix.ruby }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -55,6 +59,8 @@ jobs:
           retention-days: 14
 
   security:
+    # CI em PR só para branch feat/, infra/ ou test/ (push na main e workflow_call rodam sempre).
+    if: github.event_name != 'pull_request' || startsWith(github.head_ref, 'feat/') || startsWith(github.head_ref, 'infra/') || startsWith(github.head_ref, 'test/')
     name: Security
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -79,6 +85,8 @@ jobs:
           GITLEAKS_ENABLE_COMMENTS: 'false'
 
   package:
+    # CI em PR só para branch feat/, infra/ ou test/ (push na main e workflow_call rodam sempre).
+    if: github.event_name != 'pull_request' || startsWith(github.head_ref, 'feat/') || startsWith(github.head_ref, 'infra/') || startsWith(github.head_ref, 'test/')
     name: Package
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -101,3 +109,19 @@ jobs:
           fi
           cd "$RUNNER_TEMP"
           ruby -e 'require "pagbank_sdk"; puts PagBankSDK::VERSION'
+
+  # Único check exigido pelo ruleset da main. Roda sempre; job pulado (branch fora
+  # do padrão) conta como ok, falha ou cancelamento de qualquer job não.
+  ci:
+    name: CI
+    if: always()
+    needs: [lint, test, security, package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verificar resultado dos jobs
+        run: |
+          if [ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" = "true" ]; then
+            echo 'Algum job do CI falhou ou foi cancelado.' >&2
+            exit 1
+          fi
