@@ -7,10 +7,7 @@ ruleset_id: 28833831
 integration_id: 15368
 # The branch must be up to date with main before merging.
 strict: true
+# Only the CI gate is required: it aggregates the other jobs and counts skipped jobs
+# (PR from a branch outside feat/, infra/, test/) as ok.
 checks:
-  - Lint
-  - Test (Ruby 3.3)
-  - Test (Ruby 3.4)
-  - Test (Ruby ruby)
-  - Security
-  - Package
+  - CI

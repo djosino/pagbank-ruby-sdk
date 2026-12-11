@@ -37,10 +37,19 @@ end
 RSpec.describe 'Required status checks' do
   let(:mirror) { YAML.safe_load_file(RepoRoot.join('.github/required-checks.yml')) }
 
-  it 'lists exactly the checks that ci.yml publishes' do
+  let(:workflow) { YAML.safe_load_file(RepoRoot.join('.github/workflows/ci.yml')) }
+
+  it 'only requires checks that ci.yml publishes' do
     published = CheckNames.from_workflow(RepoRoot.join('.github/workflows/ci.yml'))
 
-    expect(mirror.fetch('checks')).to match_array(published)
+    expect(published).to include(*mirror.fetch('checks'))
+  end
+
+  it 'requires the CI gate, which waits for every other job' do
+    jobs = workflow.fetch('jobs')
+
+    expect(mirror.fetch('checks')).to eq(['CI'])
+    expect(jobs.fetch('ci').fetch('needs')).to match_array(jobs.keys - ['ci'])
   end
 
   it 'keeps the ruleset strict and pinned to GitHub Actions' do
