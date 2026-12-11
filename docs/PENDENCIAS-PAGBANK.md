@@ -29,7 +29,7 @@ O que não der para validar por requisição segue a documentação oficial.
 | P-5 | Campos das faturas | chave `invoices`, campo `occurrence` (observados no sandbox, 2026-12-05) | sem schema na doc; falta confirmar em produção e se o valor é `amount.value` |
 | P-8 | `/public-keys` | `GET` lê (observado em 2026-12-06: Base64 de DER de uma chave RSA) (página `consultar-chave-publica-pagamento-recorrente`: `public_key`, `created_at`; observado: `public_key`, `links`), `PUT` sem corpo cria | se o `PUT` rotaciona a chave (a página não diz) |
 | P-10 | Assinatura do webhook | verificada conforme a doc; nunca testada com um webhook real. Chave: `GET /public-keys/webhook` em `sandbox.api.pagseguro.com`, como em [`consultar-chave-publica`](https://developer.pagbank.com.br/reference/consultar-chave-publica); observado no sandbox (2026-12-06, issue #54): EC `prime256v1`, Base64 de DER X.509, campos `public_key` e `created_at` | o host de produção da chave (nenhuma página o dá). Header e chave confirmados no sandbox em notificação real (2026-12-08, issue #58, seção abaixo) |
-| P-11 | Connect challenge | Bearer do `api_token`; corpo `grant_type` `challenge` e `scope` `certificate.create`; resposta com `access_token` e `challenge` (referência `obter-access-token`); validade não controlada pela gem. Host fixo, por decisão do mantenedor (2026-12-05): `sandbox.api.pagseguro.com` / `api.pagseguro.com`. Observado no sandbox (2026-12-07, issue #55): rota no host geral, Bearer conferido, corpo da gem aceito pela validação; sem a URL da chave pública cadastrada, 404 `41013 not_found_url` (seção abaixo) | com a URL cadastrada: os campos reais da resposta e a decifração; a validade real (guia e [`codigos-de-erro-certificado-digital`](https://developer.pagbank.com.br/reference/codigos-de-erro-certificado-digital): 30 s; exemplo de `obter-access-token`: `expires_in` 300), que só se mede usando o token em `POST /certificates` (escrita) |
+| P-11 | Connect challenge | Bearer do `api_token`; corpo `grant_type` `challenge` e `scope` `certificate.create`; resposta com `access_token` e `challenge` (referência `obter-access-token`); validade não controlada pela gem. Host fixo, por decisão do mantenedor (2026-12-05): `sandbox.api.pagseguro.com` / `api.pagseguro.com`. Observado no sandbox (2026-12-07, issue #55): rota no host geral, Bearer conferido, corpo da gem aceito pela validação; sem a URL da chave pública cadastrada, 404 `41013 not_found_url` (seção abaixo). Em 2026-12-09, mesmo 41013; URL enviada para cadastro, aguardando aprovação ([`HOMOLOGACAO.md`](HOMOLOGACAO.md)) | com a URL cadastrada: os campos reais da resposta e a decifração; a validade real (guia e [`codigos-de-erro-certificado-digital`](https://developer.pagbank.com.br/reference/codigos-de-erro-certificado-digital): 30 s; exemplo de `obter-access-token`: `expires_in` 300), que só se mede usando o token em `POST /certificates` (escrita) |
 | P-14 | Conta PF | não suportada | a doc diz que a API é só para PJ (401/403) |
 | P-15 | `Content-Type` em `PUT` sem corpo | a gem não define; no Ruby 3.3 o `net/http` acrescenta `application/x-www-form-urlencoded` | se `public_keys.create` (W8) é aceito assim; o cancelamento foi aceito no sandbox (2026-12-05) |
 | P-21 | Assinatura ou plano recém-criado na listagem | `subscriptions.create_or_find` e `plans.create_or_find` presumem que o objeto cuja criação deu erro aparece na listagem filtrada por `reference_id`; observado no sandbox (2026-12-06): depois de um timeout de leitura em que o servidor criou, a primeira listagem seguinte já o trazia, em assinaturas e em planos (medição da issue #61) | as páginas `listar-assinaturas` e `listar-planos` não falam de atraso; confirmar em produção |
@@ -199,6 +199,24 @@ Medição com o token de Assinaturas do sandbox e uma aplicação Connect do man
   emitido: campos da resposta, decifração e validade seguem sem observação.
 - `secure.*` não serve o token sem certificado de cliente. O host fixado não muda.
 
+### Cadastro da URL da chave pública (2026-12-09)
+
+- Remedição com o script [`connect_challenge.rb`](../script/homologacao/connect_challenge.rb):
+  `POST /oauth2/token` cru e `Connect#challenge` com e sem `X_CLIENT_*` seguiram em 404
+  `41013 not_found_url`. A gem levanta `NotFound` com `status` 404 e o código em `errors`.
+  As chaves de cartão e de webhook já configuradas na conta não cadastram a URL do Connect.
+- O endpoint da chave segue o guia `connect-challenge` (`GET`, `application/json`,
+  `{"public_key", "created_at"}`), servido por
+  [`connect_public_key.rb`](../script/homologacao/connect_public_key.rb) com o PEM com
+  cabeçalhos; o `check` pela URL pública conferiu status, `Content-Type`, campos e a
+  impressão digital da chave. Se o PEM for recusado, a alternativa é o base64 do SPKI.
+- O formulário de cadastro do sandbox (Pipefy, linkado no guia) é compartilhado com outros
+  pedidos ("Liberação 18x Checkout e Link / Connect Challenge / Desligamento 3DS e
+  Liveness") e não tem opção Connect: "Selecione a API utilizada" oferece API PIX, API de
+  Transferência e parcelamento em 18x. Escolhida **API de Transferência**, a que o guia liga
+  ao challenge. Enviado em 2026-12-09; aguardando aprovação (até 2 dias úteis).
+- Passo a passo para repetir (inclusive em produção) em [`HOMOLOGACAO.md`](HOMOLOGACAO.md).
+
 ## Cartão cifrado e cartões de teste (2026-12-06)
 
 Leitura de [`criptografia-e-chave-publica`](https://developer.pagbank.com.br/docs/criptografia-e-chave-publica)
@@ -365,7 +383,7 @@ Segue aberto, com o motivo:
 | P-23 | leitura no sandbox com o token do mantenedor (agentes não leem `.env` nem chamam a API) |
 | P-10 (chave) | host de produção: nenhuma página o dá, e agentes não chamam produção; depois da 1.0, pelo mantenedor (decisão de 2026-12-06) |
 | P-8 (criação), P-15 | `PUT /public-keys`: pode rotacionar a chave do sandbox; só com autorização à parte |
-| P-11 | Connect: a URL da chave pública cadastrada para a conta do token do sandbox (sem ela, 404 `41013`); a validade só se mede com `POST /certificates`, escrita que precisa de autorização à parte |
+| P-11 | Connect: aprovação do cadastro da URL da chave pública para a conta do token do sandbox (enviado em 2026-12-09; sem ela, 404 `41013`); a validade só se mede com `POST /certificates`, escrita que precisa de autorização à parte |
 | P-1, P-5, P-20 | confirmação de produção (sandbox conferido: faturas e assinaturas com os campos lidos); depois da 1.0, pelo mantenedor (decisão de 2026-12-06) |
 | P-14 | conta de pessoa física |
 | P-24 | escrita no sandbox (criar um plano sem `interval` e inativá-lo), com autorização do mantenedor |

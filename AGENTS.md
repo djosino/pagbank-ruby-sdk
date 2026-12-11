@@ -74,6 +74,8 @@ Rode `just ci` antes de abrir PR. Ruby >= 3.3.
 | `spec/conventions/` | specs que impõem as regras do repositório |
 | `bin/changelog-notes` | extrai do changelog as notas de uma versão |
 | `bin/prepare-release` | sobe `REVISION` e fecha `[Unreleased]`; usado pelo `release.yml` |
+| `script/homologacao/connect_public_key.rb` | serve, grava e confere o endpoint da chave pública do Connect ([`docs/HOMOLOGACAO.md`](docs/HOMOLOGACAO.md)) |
+| `script/homologacao/connect_challenge.rb` | mede o Connect challenge na API real, sem imprimir credencial |
 | `.github/required-checks.yml` | espelho dos checks obrigatórios do ruleset `main` |
 | `.github/workflows/ci.yml` | lint, testes (3.3, 3.4, estável), segurança e pacote |
 | `.github/workflows/release.yml` | release manual: versão, commit, tag, GitHub Release e RubyGems |
