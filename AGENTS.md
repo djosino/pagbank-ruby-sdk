@@ -4,7 +4,8 @@ SDK Ruby não oficial para a API de Pagamentos Recorrentes (Assinaturas) e o Con
 PagBank. Sem dependências de runtime além da stdlib. O comportamento vem **somente** da
 documentação oficial e do que foi observado (veja `docs/REFERENCIAS.md`).
 
-Este arquivo é a fonte única das instruções para agentes de IA. O `CLAUDE.md` só o importa.
+Este arquivo é a fonte única das instruções para agentes de IA, tanto para escrever quanto
+para revisar (a seção `Code Review Rules`, no fim). O `CLAUDE.md` só o importa.
 
 ## Antes de escrever código
 
@@ -141,3 +142,62 @@ viram rule (e spec) no mesmo PR da correção. Detalhes em
 Nunca: push na `main`, `--no-verify`, ler `.env` ou chaves, colar credenciais, ids reais ou
 dados pessoais, publicar no RubyGems sem pedido do dono, chamar a API de produção, inventar
 campo ou comportamento sem fonte.
+
+## Code Review Rules
+
+Escreva a revisão em pt-BR, citando arquivo, linha e o cenário concreto de falha. A gem é
+pública e movimenta dinheiro. Estilo e formatação ficam com o RuboCop.
+
+**P0**: cobrança, estorno, assinatura ou plano em dobro; credencial, chave, cartão, CVV ou
+dado pessoal exposto (log, exceção, `inspect`, fixture, documento); assinatura de webhook
+ou TLS que aceita o que devia recusar; merge ou push passando a publicar a gem.
+
+**P1**: resultado parcial ou errado entregue como certo; quebra do contrato público;
+comportamento da API sem fonte.
+
+### O CI pode não ter rodado
+
+Em PR de branch fora de `feat/`, `infra/` ou `test/`, lint, testes, segurança e pacote são
+pulados e o check `CI` fica verde. Nesses, o verde não prova nada: aponte também o que os
+testes ou as specs de `spec/conventions/` recusariam.
+
+### Dinheiro (P0)
+
+- A derivação da chave de idempotência não muda; vetor literal alterado em spec é o sinal.
+- Nada repete requisição sozinho (`max_retries = 0`): há `PUT` que cancela e troca cartão.
+- O PagBank não deduplica pela chave e o `reference_id` não é único. `create_or_find` só
+  cria com zero achadas na listagem **completa**, compara `reference_id` por igualdade exata
+  (o filtro casa por trecho), confere `customer.id` (assinatura) ou valor e intervalo
+  (plano) e conta objeto inativo ou cancelado como existente. Na dúvida, `Ambiguous*` sem
+  `POST`. Texto que prometa que a chave ou o método evitam toda duplicidade está errado.
+- Listagem devolve tudo ou levanta `IncompleteListing`; `offset` é número de página; uma
+  página de busca nunca prova que algo não existe.
+- Cancelar, estornar e trocar cartão: qualquer 2xx é sucesso. Exigir corpo faria o
+  consumidor registrar o contrário do PagBank.
+
+### Dados sensíveis (P0)
+
+- Campo sensível novo entra na máscara do `filter.rb`, com spec. Máscara não se afrouxa:
+  CVV e termo de busca são apagados com qualquer tamanho.
+- Exceção convertida usa `cause: nil` e mensagem sem o valor, o payload ou a URL; o
+  `logger` recebe só a classe do erro; a resposta de `/oauth2/token` não vai ao gancho.
+- Objeto com credencial ou dado pessoal não os mostra em `inspect`, `to_s` e
+  `pretty_print`.
+- Escrita que leva cartão confere `security_code` (String, nunca convertida) pelo `check:`
+  do `Transport`, em todo caminho do payload com `card`.
+- Assinatura de webhook: só chave pública EC, sobre o corpo cru, `false` para entrada
+  inválida. Conexão sempre `https` com `VERIFY_PEER`.
+- Repositório público: nenhum id real do PagBank, dado pessoal, URL de notificação, caminho
+  local ou nome de quem usa a gem.
+
+### Fonte e contrato (P1)
+
+- Campo, endpoint, host ou status novo cita a página oficial ou um fato registrado em
+  `docs/PENDENCIAS-PAGBANK.md`; suposição leva `[ASSUMPTION <url>]` e linha nesse arquivo.
+  O observado vale mais que a página e não se estende de um endpoint a outro.
+- Falha de resultado desconhecido (`NetworkError`, `ServerError`, `InvalidResponse`) não
+  vira recusa definitiva, nem o contrário.
+- Mudança de método público, retorno ou classe de erro traz `CHANGELOG.md` em
+  `[Unreleased]` (antes da 1.0.0, incompatível leva **BREAKING**), README e
+  `docs/ESPECIFICACAO.md`.
+- `REVISION` não se edita à mão: versão e publicação só pelo `release.yml`, manual.
